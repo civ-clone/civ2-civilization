@@ -1,3 +1,4 @@
+import { PersonalityRegistry } from '@civ-clone/base-leader-personality/Personality';
 import {
   AggressionScale,
   DevelopmentScale,
@@ -49,9 +50,10 @@ const isMilitary = (item: object, ruleRegistry: RuleRegistry): boolean =>
 
 export const getRules = (
   ruleRegistry: RuleRegistry,
-  traitRegistry: TraitRegistry = traitRegistryInstance
+  traitRegistry: TraitRegistry = traitRegistryInstance,
+  personalityRegistry?: PersonalityRegistry
 ): Rule[] => {
-  const place = placeReader(traitRegistry),
+  const place = placeReader(traitRegistry, undefined, personalityRegistry),
     // Each of @LEADERS' three attitudes, from where the leader stands on its scale: −1, 0 or 1 for the original's
     //  leaders, and anywhere between for a leader who stands between two of them (civ-clone/web-renderer#2361).
     //  civilize is the militarism scale turned round, 1 for a Civilized leader; `0 -` so that the middle is 0, not −0.

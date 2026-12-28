@@ -12,6 +12,12 @@ import PollutionConcern from '@civ-clone/base-leader-personality/Rules/Player/Po
 import ScienceBias from '@civ-clone/base-leader-personality/Rules/Player/ScienceBias';
 import WantedAdvances from '@civ-clone/base-leader-personality/Rules/Player/WantedAdvances';
 import { expect } from 'chai';
+import {
+  AggressionScale,
+  DevelopmentScale,
+  MilitarismScale,
+} from '@civ-clone/core-civilization/LeaderScale';
+import { personalities } from '@civ-clone/base-leader-personality/Personality';
 import ArmySize from '@civ-clone/base-leader-personality/Rules/Player/ArmySize';
 import BuildWeight from '@civ-clone/base-leader-personality/Rules/Player/BuildWeight';
 import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
@@ -137,5 +143,33 @@ describe('personality', (): void => {
         });
       })
     );
+
+    it('plays a player with places of their own by them, whoever leads them, and keeps them out of other games', (): void => {
+      // Sitting Bull's tribe, standing where Genghis Khan does: attack 1, expand 1, civilize -1.
+      const player = playerFor(Leaders.SittingBull),
+        personality = game.extension(personalities).forPlayer(player);
+
+      personality.setPlace(AggressionScale, 1);
+      personality.setPlace(DevelopmentScale, 1);
+      personality.setPlace(MilitarismScale, 1);
+
+      expect(readings(game.rules, player)).eql(readings(game.rules, genghis));
+      expect(readings(before.rules, player)).eql(
+        readings(before.rules, sittingBull)
+      );
+
+      personality.setPlace(DevelopmentScale, 0.4);
+
+      expect(product(game.rules, Expansion, player)).closeTo(
+        (1 + 0.4 * (2 / 3)) * (6 / 7),
+        1e-9
+      );
+
+      game.extension(personalities).unregister(personality);
+
+      expect(readings(game.rules, player)).eql(
+        readings(game.rules, sittingBull)
+      );
+    });
   });
 });
