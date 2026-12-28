@@ -1,10 +1,15 @@
 import { Game, defaultGame } from '@civ-clone/core-game';
 import leaderTitle from './Rules/Leader/title';
+import { personalities } from '@civ-clone/base-leader-personality/Personality';
 import personality from './Rules/Player/personality';
+import registerPersonalities from '@civ-clone/base-leader-personality/registerPersonalities';
 
 export const register = (game: Game): void => {
   game.rules.register(...leaderTitle());
-  game.rules.register(...personality(game.rules, game.traits));
+  registerPersonalities(game);
+  game.rules.register(
+    ...personality(game.rules, game.traits, game.extension(personalities))
+  );
 };
 
 // The plugin loader imports each package for this side effect. Until it passes

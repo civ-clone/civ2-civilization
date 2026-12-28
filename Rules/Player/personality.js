@@ -32,8 +32,8 @@ const isImprovement = (item) => Object.prototype.isPrototypeOf.call(CityImprovem
 const isMilitary = (item, ruleRegistry) => Object.prototype.isPrototypeOf.call(Unit_1.default, item) &&
     !(0, traits_1.hasTrait)(item, Terraforms_1.default, ruleRegistry) &&
     !(0, traits_1.hasTrait)(item, NonCombatant_1.default, ruleRegistry);
-const getRules = (ruleRegistry, traitRegistry = TraitRegistry_1.instance) => {
-    const place = (0, byPlace_1.placeReader)(traitRegistry), 
+const getRules = (ruleRegistry, traitRegistry = TraitRegistry_1.instance, personalityRegistry) => {
+    const place = (0, byPlace_1.placeReader)(traitRegistry, undefined, personalityRegistry), 
     // Each of @LEADERS' three attitudes, from where the leader stands on its scale: −1, 0 or 1 for the original's
     //  leaders, and anywhere between for a leader who stands between two of them (civ-clone/web-renderer#2361).
     //  civilize is the militarism scale turned round, 1 for a Civilized leader; `0 -` so that the middle is 0, not −0.
