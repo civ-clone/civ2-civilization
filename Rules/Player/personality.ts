@@ -1,7 +1,17 @@
+import {
+  ArmyScale,
+  BoldnessScale,
+  BuildingScale,
+  LearningScale,
+  SeafaringScale,
+  SettlingScale,
+  StewardshipScale,
+  WarWearinessScale,
+} from '@civ-clone/base-leader-personality/Scales';
+import { ownPlace } from '@civ-clone/base-leader-personality/lib/playerPlace';
 import { PersonalityRegistry } from '@civ-clone/base-leader-personality/Personality';
 import {
   AggressionScale,
-  DevelopmentScale,
   MilitarismScale,
 } from '@civ-clone/core-civilization/LeaderScale';
 import {
@@ -54,12 +64,27 @@ export const getRules = (
   personalityRegistry?: PersonalityRegistry
 ): Rule[] => {
   const place = placeReader(traitRegistry, undefined, personalityRegistry),
-    // Each of @LEADERS' three attitudes, from where the leader stands on its scale: −1, 0 or 1 for the original's
+    // Each of @LEADERS' attitudes read here, from where the leader stands on its scale: −1, 0 or 1 for the original's
     //  leaders, and anywhere between for a leader who stands between two of them (civ-clone/web-renderer#2361).
     //  civilize is the militarism scale turned round, 1 for a Civilized leader; `0 -` so that the middle is 0, not −0.
     attack = (player: Player): number => place(player, AggressionScale),
-    expand = (player: Player): number => place(player, DevelopmentScale),
     civilize = (player: Player): number => 0 - place(player, MilitarismScale),
+    // Each behaviour goes by a scale of its own, which follows one of those three until a player is given a place on
+    //  it (base-leader-personality's `Scales`): the original's leaders, and a player moved only on the three, get
+    //  the same numbers as before, to the last bit.
+    learning = (player: Player): number => place(player, LearningScale),
+    building = (player: Player): number => place(player, BuildingScale),
+    // War weariness runs the other way from what its rule asks, how much a leader tolerates; `0 -` as below.
+    tolerance = (player: Player): number =>
+      0 - place(player, WarWearinessScale),
+    settling = (player: Player): number => place(player, SettlingScale),
+    seafaring = (player: Player): number => place(player, SeafaringScale),
+    boldness = (player: Player): number => place(player, BoldnessScale),
+    // The army's scale runs the other way from civilize; `0 -` so that the middle is 0, not −0.
+    peaceable = (player: Player): number => 0 - place(player, ArmyScale),
+    // Pollution goes by two scales at once, which one place can't stand for exactly: a player's own, or `null`.
+    stewardship = (player: Player): number | null =>
+      ownPlace(player, StewardshipScale, personalityRegistry),
     id = (name: string): string =>
       `civ2-civilization:player/personality/${name}`;
 
@@ -67,14 +92,14 @@ export const getRules = (
     // Science: the AI's rate is civilize + (10 − luxuries) / 2 (`civ.cpp` 3283–3333).
     new ScienceBias(
       id('science-bias'),
-      new Effect((player: Player): number => civilize(player))
+      new Effect((player: Player): number => learning(player))
     ),
 
     // War weariness under the Republic and Democracy weighs (attack + aggressive units) × (7 − civilize) in its
     //  government score (`city.cpp` 4525–4553).
     new MilitaryUnhappinessTolerance(
       id('military-unhappiness-tolerance'),
-      new Effect((player: Player): number => civilize(player))
+      new Effect((player: Player): number => tolerance(player))
     ),
 
     // Expansion: expand sets the continent policy (`ai.cpp` 979, 1252) and, with civilize, the weight of Settlers in
@@ -82,7 +107,7 @@ export const getRules = (
     new Expansion(
       id('expansion/expand'),
       new Effect((player: Player): number =>
-        between(expand(player), 1 / 3, 1, 5 / 3)
+        between(settling(player), 1 / 3, 1, 5 / 3)
       )
     ),
     new Expansion(
@@ -91,7 +116,9 @@ export const getRules = (
     ),
     new OverseasSettlers(
       id('overseas-settlers'),
-      new Effect((player: Player): number => between(expand(player), 0, 0, 0.5))
+      new Effect((player: Player): number =>
+        between(seafaring(player), 0, 0, 0.5)
+      )
     ),
 
     // Production weighs improvements up and units down for a civilized leader, and the other way for a militaristic
@@ -100,9 +127,9 @@ export const getRules = (
       id('build-weight'),
       new Effect((player: Player, item: object): number =>
         isImprovement(item)
-          ? (civilize(player) + 3) / 3
+          ? (building(player) + 3) / 3
           : isMilitary(item, ruleRegistry)
-          ? (3 - civilize(player)) / 3
+          ? (3 - building(player)) / 3
           : 1
       )
     ),
@@ -112,8 +139,8 @@ export const getRules = (
       id('army-size'),
       new Effect((player: Player, rival: Player | null): number =>
         rival === null
-          ? between(civilize(player), 1, 1, 0.5)
-          : between(civilize(player), 2, 1, 1)
+          ? between(peaceable(player), 1, 1, 0.5)
+          : between(peaceable(player), 2, 1, 1)
       )
     ),
 
@@ -121,21 +148,29 @@ export const getRules = (
     new AttackConfidence(
       id('attack-confidence'),
       new Effect((player: Player): number =>
-        between(attack(player), 0.9, 1, 1.25)
+        between(boldness(player), 0.9, 1, 1.25)
       )
     ),
 
-    // Pollution: a civilized or friendly leader cleans it up more readily.
+    // Pollution: a civilized or friendly leader cleans it up more readily. A player with a place of their own on
+    //  `StewardshipScale` goes by that alone, between the two together at their least (0.75 × 0.75) and their most
+    //  (1.5 × 1.25).
     new PollutionConcern(
       id('pollution-concern/civilize'),
-      new Effect((player: Player): number =>
-        between(civilize(player), 0.75, 1, 1.5)
-      )
+      new Effect((player: Player): number => {
+        const own = stewardship(player);
+
+        return own === null
+          ? between(civilize(player), 0.75, 1, 1.5)
+          : between(own, 0.5625, 1, 1.875);
+      })
     ),
     new PollutionConcern(
       id('pollution-concern/attack'),
       new Effect((player: Player): number =>
-        between(attack(player), 1.25, 1, 0.75)
+        stewardship(player) === null
+          ? between(attack(player), 1.25, 1, 0.75)
+          : 1
       )
     ),
   ];

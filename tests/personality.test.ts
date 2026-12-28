@@ -1,3 +1,9 @@
+import {
+  ArmyScale,
+  BoldnessScale,
+  LearningScale,
+  StewardshipScale,
+} from '@civ-clone/base-leader-personality/Scales';
 import * as Leaders from '../Leaders';
 import { product, sum } from '@civ-clone/base-leader-personality/lib/combine';
 import AttackConfidence from '@civ-clone/base-leader-personality/Rules/Player/AttackConfidence';
@@ -170,6 +176,39 @@ describe('personality', (): void => {
       expect(readings(game.rules, player)).eql(
         readings(game.rules, sittingBull)
       );
+    });
+
+    it('moves one behaviour alone by a place on its own scale', (): void => {
+      const player = playerFor(Leaders.GenghisKhan),
+        personality = game.extension(personalities).forPlayer(player);
+
+      // Scholarly, and as Genghis Khan in everything else.
+      personality.setPlace(LearningScale, 1);
+
+      expect(sum(game.rules, ScienceBias, player)).equal(1);
+      expect(sum(game.rules, MilitaryUnhappinessTolerance, player)).equal(
+        sum(game.rules, MilitaryUnhappinessTolerance, genghis)
+      );
+      expect(product(game.rules, Expansion, player)).equal(
+        product(game.rules, Expansion, genghis)
+      );
+
+      personality.setPlace(ArmyScale, -1);
+      personality.setPlace(BoldnessScale, -1);
+
+      expect(product(game.rules, ArmySize, player, null)).equal(0.5);
+      expect(product(game.rules, AttackConfidence, player, genghis)).equal(0.9);
+
+      // Pollution goes by a place of its own alone, once a player has one.
+      expect(product(game.rules, PollutionConcern, player)).equal(
+        product(game.rules, PollutionConcern, genghis)
+      );
+
+      personality.setPlace(StewardshipScale, 1);
+
+      expect(product(game.rules, PollutionConcern, player)).equal(1.875);
+
+      game.extension(personalities).unregister(personality);
     });
   });
 });
