@@ -12,6 +12,13 @@ import PollutionConcern from '@civ-clone/base-leader-personality/Rules/Player/Po
 import ScienceBias from '@civ-clone/base-leader-personality/Rules/Player/ScienceBias';
 import WantedAdvances from '@civ-clone/base-leader-personality/Rules/Player/WantedAdvances';
 import { expect } from 'chai';
+import ArmySize from '@civ-clone/base-leader-personality/Rules/Player/ArmySize';
+import BuildWeight from '@civ-clone/base-leader-personality/Rules/Player/BuildWeight';
+import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
+import RuleRegistry from '@civ-clone/core-rule/RuleRegistry';
+import Unit from '@civ-clone/core-unit/Unit';
+import Wonder from '@civ-clone/core-wonder/Wonder';
+import getRulesByTrait from './lib/personalityByTrait';
 import register from '../registerRules';
 import registerTraits from '../registerTraits';
 
@@ -75,5 +82,60 @@ describe('personality', (): void => {
 
   it('wants no advance list, so science never stops', (): void => {
     expect(game.rules.process(WantedAdvances, genghis)).eql([]);
+  });
+
+  // The rules read where a leader stands on each scale (civ-clone/web-renderer#2361). Every one of @LEADERS' leaders
+  //  stands on whole steps, and must get the very number the rules written for each trait gave.
+  describe('by place against by trait', (): void => {
+    const before = new Game();
+
+    registerTraits(before.traits);
+    before.rules.register(...getRulesByTrait(before.rules, before.traits));
+
+    const leaderless = new Player(game.rules);
+
+    leaderless.setCivilization(new Civilization());
+
+    class Temple extends CityImprovement {}
+    class Pyramids extends Wonder {}
+    class Legion extends Unit {}
+
+    const readings = (rules: RuleRegistry, player: Player): number[] => [
+        sum(rules, ScienceBias, player),
+        sum(rules, MilitaryUnhappinessTolerance, player),
+        product(rules, Expansion, player),
+        sum(rules, OverseasSettlers, player),
+        product(rules, AttackConfidence, player, genghis),
+        product(rules, ArmySize, player, null),
+        product(rules, ArmySize, player, hammurabi),
+        product(rules, PollutionConcern, player),
+        ...[Temple, Pyramids, Legion].map((item) =>
+          product(rules, BuildWeight, player, item)
+        ),
+      ],
+      // The traits are the same classes in both games, so one leader made from either game's registry reads alike.
+      players: [string, Player][] = [
+        ...(Object.values(Leaders) as (typeof Leader)[]).map(
+          (LeaderType): [string, Player] => [
+            LeaderType.name,
+            playerFor(LeaderType),
+          ]
+        ),
+        ['a player with no civilization', new Player(game.rules)],
+        ['a player with no leader', leaderless],
+      ];
+
+    players.forEach(([name, player]) =>
+      it(`plays ${name} exactly as the rules for each trait did`, (): void => {
+        const now = readings(game.rules, player),
+          then = readings(before.rules, player);
+
+        expect(now.length).equal(then.length);
+        now.forEach((value, index) => {
+          expect(value).equal(then[index]);
+          expect(Object.is(value, -0)).false;
+        });
+      })
+    );
   });
 });
