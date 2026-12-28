@@ -1,6 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getRules = void 0;
+const Scales_1 = require("@civ-clone/base-leader-personality/Scales");
+const playerPlace_1 = require("@civ-clone/base-leader-personality/lib/playerPlace");
 const LeaderScale_1 = require("@civ-clone/core-civilization/LeaderScale");
 const TraitRegistry_1 = require("@civ-clone/core-civilization/TraitRegistry");
 const ArmySize_1 = require("@civ-clone/base-leader-personality/Rules/Player/ArmySize");
@@ -34,38 +36,55 @@ const isMilitary = (item, ruleRegistry) => Object.prototype.isPrototypeOf.call(U
     !(0, traits_1.hasTrait)(item, NonCombatant_1.default, ruleRegistry);
 const getRules = (ruleRegistry, traitRegistry = TraitRegistry_1.instance, personalityRegistry) => {
     const place = (0, byPlace_1.placeReader)(traitRegistry, undefined, personalityRegistry), 
-    // Each of @LEADERS' three attitudes, from where the leader stands on its scale: −1, 0 or 1 for the original's
+    // Each of @LEADERS' attitudes read here, from where the leader stands on its scale: −1, 0 or 1 for the original's
     //  leaders, and anywhere between for a leader who stands between two of them (civ-clone/web-renderer#2361).
     //  civilize is the militarism scale turned round, 1 for a Civilized leader; `0 -` so that the middle is 0, not −0.
-    attack = (player) => place(player, LeaderScale_1.AggressionScale), expand = (player) => place(player, LeaderScale_1.DevelopmentScale), civilize = (player) => 0 - place(player, LeaderScale_1.MilitarismScale), id = (name) => `civ2-civilization:player/personality/${name}`;
+    attack = (player) => place(player, LeaderScale_1.AggressionScale), civilize = (player) => 0 - place(player, LeaderScale_1.MilitarismScale), 
+    // Each behaviour goes by a scale of its own, which follows one of those three until a player is given a place on
+    //  it (base-leader-personality's `Scales`): the original's leaders, and a player moved only on the three, get
+    //  the same numbers as before, to the last bit.
+    learning = (player) => place(player, Scales_1.LearningScale), building = (player) => place(player, Scales_1.BuildingScale), weariness = (player) => place(player, Scales_1.WarWearinessScale), settling = (player) => place(player, Scales_1.SettlingScale), seafaring = (player) => place(player, Scales_1.SeafaringScale), boldness = (player) => place(player, Scales_1.BoldnessScale), 
+    // The army's scale runs the other way from civilize; `0 -` so that the middle is 0, not −0.
+    peaceable = (player) => 0 - place(player, Scales_1.ArmyScale), 
+    // Pollution goes by two scales at once, which one place can't stand for exactly: a player's own, or `null`.
+    stewardship = (player) => (0, playerPlace_1.ownPlace)(player, Scales_1.StewardshipScale, personalityRegistry), id = (name) => `civ2-civilization:player/personality/${name}`;
     return [
         // Science: the AI's rate is civilize + (10 − luxuries) / 2 (`civ.cpp` 3283–3333).
-        new ScienceBias_1.default(id('science-bias'), new Effect_1.default((player) => civilize(player))),
+        new ScienceBias_1.default(id('science-bias'), new Effect_1.default((player) => learning(player))),
         // War weariness under the Republic and Democracy weighs (attack + aggressive units) × (7 − civilize) in its
         //  government score (`city.cpp` 4525–4553).
-        new MilitaryUnhappinessTolerance_1.default(id('military-unhappiness-tolerance'), new Effect_1.default((player) => civilize(player))),
+        new MilitaryUnhappinessTolerance_1.default(id('military-unhappiness-tolerance'), new Effect_1.default((player) => weariness(player))),
         // Expansion: expand sets the continent policy (`ai.cpp` 979, 1252) and, with civilize, the weight of Settlers in
         //  production (`city_production.cpp` 1748–1854).
-        new Expansion_1.default(id('expansion/expand'), new Effect_1.default((player) => (0, byPlace_1.default)(expand(player), 1 / 3, 1, 5 / 3))),
+        new Expansion_1.default(id('expansion/expand'), new Effect_1.default((player) => (0, byPlace_1.default)(settling(player), 1 / 3, 1, 5 / 3))),
         new Expansion_1.default(id('expansion/civilize'), new Effect_1.default((player) => 6 / (6 - civilize(player)))),
-        new OverseasSettlers_1.default(id('overseas-settlers'), new Effect_1.default((player) => (0, byPlace_1.default)(expand(player), 0, 0, 0.5))),
+        new OverseasSettlers_1.default(id('overseas-settlers'), new Effect_1.default((player) => (0, byPlace_1.default)(seafaring(player), 0, 0, 0.5))),
         // Production weighs improvements up and units down for a civilized leader, and the other way for a militaristic
         //  one (`city_production.cpp` 756–760, 1119–1124, 1220–1284).
         new BuildWeight_1.default(id('build-weight'), new Effect_1.default((player, item) => isImprovement(item)
-            ? (civilize(player) + 3) / 3
+            ? (building(player) + 3) / 3
             : isMilitary(item, ruleRegistry)
-                ? (3 - civilize(player)) / 3
+                ? (3 - building(player)) / 3
                 : 1)),
         // A militaristic leader keeps twice the attackers while it has a weaker rival in reach, a civilized one half as
         //  many while it has none.
         new ArmySize_1.default(id('army-size'), new Effect_1.default((player, rival) => rival === null
-            ? (0, byPlace_1.default)(civilize(player), 1, 1, 0.5)
-            : (0, byPlace_1.default)(civilize(player), 2, 1, 1))),
+            ? (0, byPlace_1.default)(peaceable(player), 1, 1, 0.5)
+            : (0, byPlace_1.default)(peaceable(player), 2, 1, 1))),
         // attack: an aggressive leader inclines to war, a friendly one to peace (`diplomacy.cpp` 409, 2282, 5540).
-        new AttackConfidence_1.default(id('attack-confidence'), new Effect_1.default((player) => (0, byPlace_1.default)(attack(player), 0.9, 1, 1.25))),
-        // Pollution: a civilized or friendly leader cleans it up more readily.
-        new PollutionConcern_1.default(id('pollution-concern/civilize'), new Effect_1.default((player) => (0, byPlace_1.default)(civilize(player), 0.75, 1, 1.5))),
-        new PollutionConcern_1.default(id('pollution-concern/attack'), new Effect_1.default((player) => (0, byPlace_1.default)(attack(player), 1.25, 1, 0.75))),
+        new AttackConfidence_1.default(id('attack-confidence'), new Effect_1.default((player) => (0, byPlace_1.default)(boldness(player), 0.9, 1, 1.25))),
+        // Pollution: a civilized or friendly leader cleans it up more readily. A player with a place of their own on
+        //  `StewardshipScale` goes by that alone, between the two together at their least (0.75 × 0.75) and their most
+        //  (1.5 × 1.25).
+        new PollutionConcern_1.default(id('pollution-concern/civilize'), new Effect_1.default((player) => {
+            const own = stewardship(player);
+            return own === null
+                ? (0, byPlace_1.default)(civilize(player), 0.75, 1, 1.5)
+                : (0, byPlace_1.default)(own, 0.5625, 1, 1.875);
+        })),
+        new PollutionConcern_1.default(id('pollution-concern/attack'), new Effect_1.default((player) => stewardship(player) === null
+            ? (0, byPlace_1.default)(attack(player), 1.25, 1, 0.75)
+            : 1)),
     ];
 };
 exports.getRules = getRules;
