@@ -74,7 +74,9 @@ export const getRules = (
     //  the same numbers as before, to the last bit.
     learning = (player: Player): number => place(player, LearningScale),
     building = (player: Player): number => place(player, BuildingScale),
-    weariness = (player: Player): number => place(player, WarWearinessScale),
+    // War weariness runs the other way from what its rule asks, how much a leader tolerates; `0 -` as below.
+    tolerance = (player: Player): number =>
+      0 - place(player, WarWearinessScale),
     settling = (player: Player): number => place(player, SettlingScale),
     seafaring = (player: Player): number => place(player, SeafaringScale),
     boldness = (player: Player): number => place(player, BoldnessScale),
@@ -97,7 +99,7 @@ export const getRules = (
     //  government score (`city.cpp` 4525–4553).
     new MilitaryUnhappinessTolerance(
       id('military-unhappiness-tolerance'),
-      new Effect((player: Player): number => weariness(player))
+      new Effect((player: Player): number => tolerance(player))
     ),
 
     // Expansion: expand sets the continent policy (`ai.cpp` 979, 1252) and, with civilize, the weight of Settlers in

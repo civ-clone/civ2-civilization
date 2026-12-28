@@ -43,7 +43,9 @@ const getRules = (ruleRegistry, traitRegistry = TraitRegistry_1.instance, person
     // Each behaviour goes by a scale of its own, which follows one of those three until a player is given a place on
     //  it (base-leader-personality's `Scales`): the original's leaders, and a player moved only on the three, get
     //  the same numbers as before, to the last bit.
-    learning = (player) => place(player, Scales_1.LearningScale), building = (player) => place(player, Scales_1.BuildingScale), weariness = (player) => place(player, Scales_1.WarWearinessScale), settling = (player) => place(player, Scales_1.SettlingScale), seafaring = (player) => place(player, Scales_1.SeafaringScale), boldness = (player) => place(player, Scales_1.BoldnessScale), 
+    learning = (player) => place(player, Scales_1.LearningScale), building = (player) => place(player, Scales_1.BuildingScale), 
+    // War weariness runs the other way from what its rule asks, how much a leader tolerates; `0 -` as below.
+    tolerance = (player) => 0 - place(player, Scales_1.WarWearinessScale), settling = (player) => place(player, Scales_1.SettlingScale), seafaring = (player) => place(player, Scales_1.SeafaringScale), boldness = (player) => place(player, Scales_1.BoldnessScale), 
     // The army's scale runs the other way from civilize; `0 -` so that the middle is 0, not −0.
     peaceable = (player) => 0 - place(player, Scales_1.ArmyScale), 
     // Pollution goes by two scales at once, which one place can't stand for exactly: a player's own, or `null`.
@@ -53,7 +55,7 @@ const getRules = (ruleRegistry, traitRegistry = TraitRegistry_1.instance, person
         new ScienceBias_1.default(id('science-bias'), new Effect_1.default((player) => learning(player))),
         // War weariness under the Republic and Democracy weighs (attack + aggressive units) × (7 − civilize) in its
         //  government score (`city.cpp` 4525–4553).
-        new MilitaryUnhappinessTolerance_1.default(id('military-unhappiness-tolerance'), new Effect_1.default((player) => weariness(player))),
+        new MilitaryUnhappinessTolerance_1.default(id('military-unhappiness-tolerance'), new Effect_1.default((player) => tolerance(player))),
         // Expansion: expand sets the continent policy (`ai.cpp` 979, 1252) and, with civilize, the weight of Settlers in
         //  production (`city_production.cpp` 1748–1854).
         new Expansion_1.default(id('expansion/expand'), new Effect_1.default((player) => (0, byPlace_1.default)(settling(player), 1 / 3, 1, 5 / 3))),
