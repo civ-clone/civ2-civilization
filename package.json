@@ -71,6 +71,9 @@
     "@civ-clone/core-player": "^0.1.10",
     "@civ-clone/core-rule": "^0.1.9",
     "@civ-clone/core-unit": "^0.1.32",
-    "@civ-clone/core-wonder": "^0.1.5"
+    "@civ-clone/core-wonder": "^0.1.5",
+    "@civ-clone/base-city-improvement-library": "^0.1.0",
+    "@civ-clone/base-city-improvement-university": "^0.1.0",
+    "@civ-clone/base-city-improvement-researchlab": "^0.1.0"
   }
 }

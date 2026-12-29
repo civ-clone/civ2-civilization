@@ -25,6 +25,8 @@ import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
 import Effect from '@civ-clone/core-rule/Effect';
 import Expansion from '@civ-clone/base-leader-personality/Rules/Player/Expansion';
 import HomeGuard from '@civ-clone/base-leader-personality/Rules/Player/HomeGuard';
+import LandCare from '@civ-clone/base-leader-personality/Rules/Player/LandCare';
+import { Library } from '@civ-clone/base-city-improvement-library/Library';
 import MarchCaution from '@civ-clone/base-leader-personality/Rules/Player/MarchCaution';
 import MilitaryUnhappinessTolerance from '@civ-clone/base-leader-personality/Rules/Player/MilitaryUnhappinessTolerance';
 import NonCombatant from '@civ-clone/base-unit-trait-non-combatant/NonCombatant';
@@ -37,6 +39,9 @@ import { RuleRegistry } from '@civ-clone/core-rule/RuleRegistry';
 import ScienceBias from '@civ-clone/base-leader-personality/Rules/Player/ScienceBias';
 import Terraforms from '@civ-clone/base-unit-trait-terraforms/Terraforms';
 import Unit from '@civ-clone/core-unit/Unit';
+import { ResearchLab } from '@civ-clone/base-city-improvement-researchlab/ResearchLab';
+import { University } from '@civ-clone/base-city-improvement-university/University';
+import WarStrain from '@civ-clone/base-leader-personality/Rules/Player/WarStrain';
 import Wonder from '@civ-clone/core-wonder/Wonder';
 import { hasTrait } from '@civ-clone/core-unit/traits';
 import between, {
@@ -49,6 +54,9 @@ import between, {
 //  (OpenCiv2, richardpenman/civ2@e39fe7b); the amounts are the ones Civ1's personality uses for the same traits, as
 //  the AI is tuned to them. The original's full negotiation personality is civ2-diplomacy's, which reads the traits
 //  itself.
+
+// What a city builds for science.
+const forScience: object[] = [Library, University, ResearchLab];
 
 const isImprovement = (item: object): boolean =>
   Object.prototype.isPrototypeOf.call(CityImprovement, item) &&
@@ -103,6 +111,39 @@ export const getRules = (
     new MilitaryUnhappinessTolerance(
       id('military-unhappiness-tolerance'),
       new Effect((player: Player): number => tolerance(player))
+    ),
+
+    // Learning also shows in what cities build first: what makes science counts for twice as much to a scholarly leader,
+    //  and half as much to one who cares little for it (civ-clone/web-renderer#2361).
+    new BuildWeight(
+      id('build-weight/learning'),
+      new Effect((player: Player, item: object): number =>
+        forScience.includes(item) ? between(learning(player), 0.5, 1, 2) : 1
+      )
+    ),
+
+    // War weariness (civ-clone/web-renderer#2361): a leader placed above the middle of its scale has fewer attackers out
+    //  at once, at its end one for each three cities. Only one given a place of its own: the original's weary leaders
+    //  are its Militaristic ones, who mind no more than which government suits them.
+    new WarStrain(
+      id('war-strain'),
+      new Effect((player: Player): number =>
+        between(
+          ownPlace(player, WarWearinessScale, personalityRegistry) ?? 0,
+          0,
+          0,
+          3
+        )
+      )
+    ),
+
+    // The land (civ-clone/web-renderer#2361): a leader who looks after it keeps twice the workers improving it, and a
+    //  careless one half as many.
+    new LandCare(
+      id('land-care'),
+      new Effect((player: Player): number =>
+        between(place(player, StewardshipScale), 0.5, 1, 2)
+      )
     ),
 
     // Marching (civ-clone/web-renderer#2361): a cautious leader marches only on the cities of a player it's a match for.

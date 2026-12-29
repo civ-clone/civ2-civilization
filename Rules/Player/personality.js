@@ -12,6 +12,8 @@ const CityImprovement_1 = require("@civ-clone/core-city-improvement/CityImprovem
 const Effect_1 = require("@civ-clone/core-rule/Effect");
 const Expansion_1 = require("@civ-clone/base-leader-personality/Rules/Player/Expansion");
 const HomeGuard_1 = require("@civ-clone/base-leader-personality/Rules/Player/HomeGuard");
+const LandCare_1 = require("@civ-clone/base-leader-personality/Rules/Player/LandCare");
+const Library_1 = require("@civ-clone/base-city-improvement-library/Library");
 const MarchCaution_1 = require("@civ-clone/base-leader-personality/Rules/Player/MarchCaution");
 const MilitaryUnhappinessTolerance_1 = require("@civ-clone/base-leader-personality/Rules/Player/MilitaryUnhappinessTolerance");
 const NonCombatant_1 = require("@civ-clone/base-unit-trait-non-combatant/NonCombatant");
@@ -21,6 +23,9 @@ const SeaAmbition_1 = require("@civ-clone/base-leader-personality/Rules/Player/S
 const ScienceBias_1 = require("@civ-clone/base-leader-personality/Rules/Player/ScienceBias");
 const Terraforms_1 = require("@civ-clone/base-unit-trait-terraforms/Terraforms");
 const Unit_1 = require("@civ-clone/core-unit/Unit");
+const ResearchLab_1 = require("@civ-clone/base-city-improvement-researchlab/ResearchLab");
+const University_1 = require("@civ-clone/base-city-improvement-university/University");
+const WarStrain_1 = require("@civ-clone/base-leader-personality/Rules/Player/WarStrain");
 const Wonder_1 = require("@civ-clone/core-wonder/Wonder");
 const traits_1 = require("@civ-clone/core-unit/traits");
 const byPlace_1 = require("@civ-clone/base-leader-personality/lib/byPlace");
@@ -30,6 +35,8 @@ const byPlace_1 = require("@civ-clone/base-leader-personality/lib/byPlace");
 //  (OpenCiv2, richardpenman/civ2@e39fe7b); the amounts are the ones Civ1's personality uses for the same traits, as
 //  the AI is tuned to them. The original's full negotiation personality is civ2-diplomacy's, which reads the traits
 //  itself.
+// What a city builds for science.
+const forScience = [Library_1.Library, University_1.University, ResearchLab_1.ResearchLab];
 const isImprovement = (item) => Object.prototype.isPrototypeOf.call(CityImprovement_1.default, item) &&
     !Object.prototype.isPrototypeOf.call(Wonder_1.default, item);
 // A unit built to fight: not a worker (`Terraforms`) and not a unit of diplomacy or trade (`NonCombatant`), as the
@@ -59,6 +66,19 @@ const getRules = (ruleRegistry, traitRegistry = TraitRegistry_1.instance, person
         // War weariness under the Republic and Democracy weighs (attack + aggressive units) × (7 − civilize) in its
         //  government score (`city.cpp` 4525–4553).
         new MilitaryUnhappinessTolerance_1.default(id('military-unhappiness-tolerance'), new Effect_1.default((player) => tolerance(player))),
+        // Learning also shows in what cities build first: what makes science counts for twice as much to a scholarly leader,
+        //  and half as much to one who cares little for it (civ-clone/web-renderer#2361).
+        new BuildWeight_1.default(id('build-weight/learning'), new Effect_1.default((player, item) => forScience.includes(item) ? (0, byPlace_1.default)(learning(player), 0.5, 1, 2) : 1)),
+        // War weariness (civ-clone/web-renderer#2361): a leader placed above the middle of its scale has fewer attackers out
+        //  at once, at its end one for each three cities. Only one given a place of its own: the original's weary leaders
+        //  are its Militaristic ones, who mind no more than which government suits them.
+        new WarStrain_1.default(id('war-strain'), new Effect_1.default((player) => {
+            var _a;
+            return (0, byPlace_1.default)((_a = (0, playerPlace_1.ownPlace)(player, Scales_1.WarWearinessScale, personalityRegistry)) !== null && _a !== void 0 ? _a : 0, 0, 0, 3);
+        })),
+        // The land (civ-clone/web-renderer#2361): a leader who looks after it keeps twice the workers improving it, and a
+        //  careless one half as many.
+        new LandCare_1.default(id('land-care'), new Effect_1.default((player) => (0, byPlace_1.default)(place(player, Scales_1.StewardshipScale), 0.5, 1, 2))),
         // Marching (civ-clone/web-renderer#2361): a cautious leader marches only on the cities of a player it's a match for.
         //  The rest, like every leader before, march on whoever is nearest.
         new MarchCaution_1.default(id('march-caution'), new Effect_1.default((player) => (0, byPlace_1.default)(boldness(player), 1, 0, 0))),

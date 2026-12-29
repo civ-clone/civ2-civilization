@@ -1,8 +1,13 @@
+import LandCare from '@civ-clone/base-leader-personality/Rules/Player/LandCare';
+import WarStrain from '@civ-clone/base-leader-personality/Rules/Player/WarStrain';
+import { Library } from '@civ-clone/base-city-improvement-library/Library';
 import {
   ArmyScale,
   BoldnessScale,
+  BuildingScale,
   LearningScale,
   StewardshipScale,
+  WarWearinessScale,
 } from '@civ-clone/base-leader-personality/Scales';
 import * as Leaders from '../Leaders';
 import { product, sum } from '@civ-clone/base-leader-personality/lib/combine';
@@ -225,6 +230,35 @@ describe('personality', (): void => {
       personality.setPlace(StewardshipScale, 1);
 
       expect(product(game.rules, PollutionConcern, player)).equal(1.875);
+
+      // The land, attackers in the field and what's built for science (civ-clone/web-renderer#2361), at each end.
+      expect(sum(game.rules, WarStrain, player)).equal(0);
+
+      (
+        [
+          [-1, 0.5, 0, 0.5],
+          [0, 1, 0, 1],
+          [1, 2, 3, 2],
+        ] as [number, number, number, number][]
+      ).forEach(([place, care, strain, science]) => {
+        [
+          StewardshipScale,
+          WarWearinessScale,
+          LearningScale,
+          BuildingScale,
+        ].forEach((ScaleType) =>
+          personality.setPlace(
+            ScaleType,
+            ScaleType === BuildingScale ? 0 : place
+          )
+        );
+
+        expect(product(game.rules, LandCare, player)).equal(care);
+        expect(sum(game.rules, WarStrain, player)).equal(strain);
+        expect(product(game.rules, BuildWeight, player, Library)).equal(
+          science
+        );
+      });
 
       game.extension(personalities).unregister(personality);
     });
