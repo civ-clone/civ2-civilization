@@ -15,6 +15,7 @@ const MilitaryUnhappinessTolerance_1 = require("@civ-clone/base-leader-personali
 const NonCombatant_1 = require("@civ-clone/base-unit-trait-non-combatant/NonCombatant");
 const OverseasSettlers_1 = require("@civ-clone/base-leader-personality/Rules/Player/OverseasSettlers");
 const PollutionConcern_1 = require("@civ-clone/base-leader-personality/Rules/Player/PollutionConcern");
+const SeaAmbition_1 = require("@civ-clone/base-leader-personality/Rules/Player/SeaAmbition");
 const ScienceBias_1 = require("@civ-clone/base-leader-personality/Rules/Player/ScienceBias");
 const Terraforms_1 = require("@civ-clone/base-unit-trait-terraforms/Terraforms");
 const Unit_1 = require("@civ-clone/core-unit/Unit");
@@ -61,6 +62,10 @@ const getRules = (ruleRegistry, traitRegistry = TraitRegistry_1.instance, person
         new Expansion_1.default(id('expansion/expand'), new Effect_1.default((player) => (0, byPlace_1.default)(settling(player), 1 / 3, 1, 5 / 3))),
         new Expansion_1.default(id('expansion/civilize'), new Effect_1.default((player) => 6 / (6 - civilize(player)))),
         new OverseasSettlers_1.default(id('overseas-settlers'), new Effect_1.default((player) => (0, byPlace_1.default)(seafaring(player), 0, 0, 0.5))),
+        // The sea (civ-clone/web-renderer#2361, Dom: read in more places, for more to customise): how long a leader spends
+        //  on a ship to explore with, how many warships it keeps for its ports, how soon it counts home as filling up, and
+        //  whether it heads for a transport while it still has room. Not the original's.
+        new SeaAmbition_1.default(id('sea-ambition'), new Effect_1.default((player) => (0, byPlace_1.default)(seafaring(player), 0.5, 1, 1.5))),
         // Production weighs improvements up and units down for a civilized leader, and the other way for a militaristic
         //  one (`city_production.cpp` 756–760, 1119–1124, 1220–1284).
         new BuildWeight_1.default(id('build-weight'), new Effect_1.default((player, item) => isImprovement(item)

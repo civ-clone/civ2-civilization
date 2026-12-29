@@ -30,6 +30,7 @@ import OverseasSettlers from '@civ-clone/base-leader-personality/Rules/Player/Ov
 import Player from '@civ-clone/core-player/Player';
 import PollutionConcern from '@civ-clone/base-leader-personality/Rules/Player/PollutionConcern';
 import Rule from '@civ-clone/core-rule/Rule';
+import SeaAmbition from '@civ-clone/base-leader-personality/Rules/Player/SeaAmbition';
 import { RuleRegistry } from '@civ-clone/core-rule/RuleRegistry';
 import ScienceBias from '@civ-clone/base-leader-personality/Rules/Player/ScienceBias';
 import Terraforms from '@civ-clone/base-unit-trait-terraforms/Terraforms';
@@ -118,6 +119,15 @@ export const getRules = (
       id('overseas-settlers'),
       new Effect((player: Player): number =>
         between(seafaring(player), 0, 0, 0.5)
+      )
+    ),
+    // The sea (civ-clone/web-renderer#2361, Dom: read in more places, for more to customise): how long a leader spends
+    //  on a ship to explore with, how many warships it keeps for its ports, how soon it counts home as filling up, and
+    //  whether it heads for a transport while it still has room. Not the original's.
+    new SeaAmbition(
+      id('sea-ambition'),
+      new Effect((player: Player): number =>
+        between(seafaring(player), 0.5, 1, 1.5)
       )
     ),
 

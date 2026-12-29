@@ -15,6 +15,7 @@ import MilitaryUnhappinessTolerance from '@civ-clone/base-leader-personality/Rul
 import OverseasSettlers from '@civ-clone/base-leader-personality/Rules/Player/OverseasSettlers';
 import Player from '@civ-clone/core-player/Player';
 import PollutionConcern from '@civ-clone/base-leader-personality/Rules/Player/PollutionConcern';
+import SeaAmbition from '@civ-clone/base-leader-personality/Rules/Player/SeaAmbition';
 import ScienceBias from '@civ-clone/base-leader-personality/Rules/Player/ScienceBias';
 import WantedAdvances from '@civ-clone/base-leader-personality/Rules/Player/WantedAdvances';
 import { expect } from 'chai';
@@ -85,6 +86,10 @@ describe('personality', (): void => {
     expect(product(game.rules, Expansion, sittingBull)).equal(1);
     expect(sum(game.rules, OverseasSettlers, genghis)).equal(0.5);
     expect(sum(game.rules, OverseasSettlers, hammurabi)).equal(0);
+    // What each makes of the sea: ships to explore with, warships, and how soon it looks overseas.
+    expect(product(game.rules, SeaAmbition, genghis)).equal(1.5);
+    expect(product(game.rules, SeaAmbition, hammurabi)).equal(0.5);
+    expect(product(game.rules, SeaAmbition, sittingBull)).equal(1);
   });
 
   it('minds pollution more for a civilized or friendly leader', (): void => {
