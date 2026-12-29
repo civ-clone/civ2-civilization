@@ -15,6 +15,8 @@ import MilitaryUnhappinessTolerance from '@civ-clone/base-leader-personality/Rul
 import OverseasSettlers from '@civ-clone/base-leader-personality/Rules/Player/OverseasSettlers';
 import Player from '@civ-clone/core-player/Player';
 import PollutionConcern from '@civ-clone/base-leader-personality/Rules/Player/PollutionConcern';
+import HomeGuard from '@civ-clone/base-leader-personality/Rules/Player/HomeGuard';
+import MarchCaution from '@civ-clone/base-leader-personality/Rules/Player/MarchCaution';
 import SeaAmbition from '@civ-clone/base-leader-personality/Rules/Player/SeaAmbition';
 import ScienceBias from '@civ-clone/base-leader-personality/Rules/Player/ScienceBias';
 import WantedAdvances from '@civ-clone/base-leader-personality/Rules/Player/WantedAdvances';
@@ -87,6 +89,17 @@ describe('personality', (): void => {
     expect(sum(game.rules, OverseasSettlers, genghis)).equal(0.5);
     expect(sum(game.rules, OverseasSettlers, hammurabi)).equal(0);
     // What each makes of the sea: ships to explore with, warships, and how soon it looks overseas.
+    // Genghis is Aggressive and Hammurabi Friendly.
+    expect(
+      [genghis, sittingBull, hammurabi].map((player) => [
+        product(game.rules, HomeGuard, player),
+        sum(game.rules, MarchCaution, player, sittingBull),
+      ])
+    ).eql([
+      [0.5, 0],
+      [1, 0],
+      [1.5, 1],
+    ]);
     expect(product(game.rules, SeaAmbition, genghis)).equal(1.5);
     expect(product(game.rules, SeaAmbition, hammurabi)).equal(0.5);
     expect(product(game.rules, SeaAmbition, sittingBull)).equal(1);

@@ -11,6 +11,8 @@ const BuildWeight_1 = require("@civ-clone/base-leader-personality/Rules/Player/B
 const CityImprovement_1 = require("@civ-clone/core-city-improvement/CityImprovement");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
 const Expansion_1 = require("@civ-clone/base-leader-personality/Rules/Player/Expansion");
+const HomeGuard_1 = require("@civ-clone/base-leader-personality/Rules/Player/HomeGuard");
+const MarchCaution_1 = require("@civ-clone/base-leader-personality/Rules/Player/MarchCaution");
 const MilitaryUnhappinessTolerance_1 = require("@civ-clone/base-leader-personality/Rules/Player/MilitaryUnhappinessTolerance");
 const NonCombatant_1 = require("@civ-clone/base-unit-trait-non-combatant/NonCombatant");
 const OverseasSettlers_1 = require("@civ-clone/base-leader-personality/Rules/Player/OverseasSettlers");
@@ -57,6 +59,12 @@ const getRules = (ruleRegistry, traitRegistry = TraitRegistry_1.instance, person
         // War weariness under the Republic and Democracy weighs (attack + aggressive units) × (7 − civilize) in its
         //  government score (`city.cpp` 4525–4553).
         new MilitaryUnhappinessTolerance_1.default(id('military-unhappiness-tolerance'), new Effect_1.default((player) => tolerance(player))),
+        // Marching (civ-clone/web-renderer#2361): a cautious leader marches only on the cities of a player it's a match for.
+        //  The rest, like every leader before, march on whoever is nearest.
+        new MarchCaution_1.default(id('march-caution'), new Effect_1.default((player) => (0, byPlace_1.default)(boldness(player), 1, 0, 0))),
+        // The home guard: a cautious leader keeps half as many defenders again in its cities, and a bold one half as many,
+        //  with the rest free to fight (civ-clone/web-renderer#2361).
+        new HomeGuard_1.default(id('home-guard'), new Effect_1.default((player) => (0, byPlace_1.default)(boldness(player), 1.5, 1, 0.5))),
         // Expansion: expand sets the continent policy (`ai.cpp` 979, 1252) and, with civilize, the weight of Settlers in
         //  production (`city_production.cpp` 1748–1854).
         new Expansion_1.default(id('expansion/expand'), new Effect_1.default((player) => (0, byPlace_1.default)(settling(player), 1 / 3, 1, 5 / 3))),
