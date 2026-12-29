@@ -30,6 +30,7 @@ import { Library } from '@civ-clone/base-city-improvement-library/Library';
 import MarchCaution from '@civ-clone/base-leader-personality/Rules/Player/MarchCaution';
 import MilitaryUnhappinessTolerance from '@civ-clone/base-leader-personality/Rules/Player/MilitaryUnhappinessTolerance';
 import NonCombatant from '@civ-clone/base-unit-trait-non-combatant/NonCombatant';
+import OverseasReach from '@civ-clone/base-leader-personality/Rules/Player/OverseasReach';
 import OverseasSettlers from '@civ-clone/base-leader-personality/Rules/Player/OverseasSettlers';
 import Player from '@civ-clone/core-player/Player';
 import PollutionConcern from '@civ-clone/base-leader-personality/Rules/Player/PollutionConcern';
@@ -180,6 +181,15 @@ export const getRules = (
         between(seafaring(player), 0, 0, 0.5)
       )
     ),
+    // And once home is full, a leader who stays ashore settles overseas from only a quarter of its cities
+    //  (civ-clone/web-renderer#2361); everyone else's go from them all.
+    new OverseasReach(
+      id('overseas-reach'),
+      new Effect((player: Player): number =>
+        between(seafaring(player), 0.25, 1, 1)
+      )
+    ),
+
     // The sea (civ-clone/web-renderer#2361, Dom: read in more places, for more to customise): how long a leader spends
     //  on a ship to explore with, how many warships it keeps for its ports, and whether it heads for a transport while
     //  its land, once explored, still has room. Not the original's.

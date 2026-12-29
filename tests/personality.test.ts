@@ -17,6 +17,7 @@ import Expansion from '@civ-clone/base-leader-personality/Rules/Player/Expansion
 import { Game } from '@civ-clone/core-game';
 import Leader from '@civ-clone/core-civilization/Leader';
 import MilitaryUnhappinessTolerance from '@civ-clone/base-leader-personality/Rules/Player/MilitaryUnhappinessTolerance';
+import OverseasReach from '@civ-clone/base-leader-personality/Rules/Player/OverseasReach';
 import OverseasSettlers from '@civ-clone/base-leader-personality/Rules/Player/OverseasSettlers';
 import Player from '@civ-clone/core-player/Player';
 import PollutionConcern from '@civ-clone/base-leader-personality/Rules/Player/PollutionConcern';
@@ -107,6 +108,8 @@ describe('personality', (): void => {
     ]);
     expect(product(game.rules, SeaAmbition, genghis)).equal(1.5);
     expect(product(game.rules, SeaAmbition, hammurabi)).equal(0.5);
+    expect(product(game.rules, OverseasReach, hammurabi)).equal(0.25);
+    expect(product(game.rules, OverseasReach, genghis)).equal(1);
     expect(product(game.rules, SeaAmbition, sittingBull)).equal(1);
   });
 
