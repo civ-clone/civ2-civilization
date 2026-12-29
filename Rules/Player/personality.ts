@@ -140,8 +140,8 @@ export const getRules = (
       )
     ),
     // The sea (civ-clone/web-renderer#2361, Dom: read in more places, for more to customise): how long a leader spends
-    //  on a ship to explore with, how many warships it keeps for its ports, how soon it counts home as filling up, and
-    //  whether it heads for a transport while it still has room. Not the original's.
+    //  on a ship to explore with, how many warships it keeps for its ports, and whether it heads for a transport while
+    //  its land, once explored, still has room. Not the original's.
     new SeaAmbition(
       id('sea-ambition'),
       new Effect((player: Player): number =>

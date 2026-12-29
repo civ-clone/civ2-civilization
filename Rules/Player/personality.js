@@ -71,8 +71,8 @@ const getRules = (ruleRegistry, traitRegistry = TraitRegistry_1.instance, person
         new Expansion_1.default(id('expansion/civilize'), new Effect_1.default((player) => 6 / (6 - civilize(player)))),
         new OverseasSettlers_1.default(id('overseas-settlers'), new Effect_1.default((player) => (0, byPlace_1.default)(seafaring(player), 0, 0, 0.5))),
         // The sea (civ-clone/web-renderer#2361, Dom: read in more places, for more to customise): how long a leader spends
-        //  on a ship to explore with, how many warships it keeps for its ports, how soon it counts home as filling up, and
-        //  whether it heads for a transport while it still has room. Not the original's.
+        //  on a ship to explore with, how many warships it keeps for its ports, and whether it heads for a transport while
+        //  its land, once explored, still has room. Not the original's.
         new SeaAmbition_1.default(id('sea-ambition'), new Effect_1.default((player) => (0, byPlace_1.default)(seafaring(player), 0.5, 1, 1.5))),
         // Production weighs improvements up and units down for a civilized leader, and the other way for a militaristic
         //  one (`city_production.cpp` 756–760, 1119–1124, 1220–1284).
