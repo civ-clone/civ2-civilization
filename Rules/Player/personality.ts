@@ -24,6 +24,7 @@ import BuildWeight from '@civ-clone/base-leader-personality/Rules/Player/BuildWe
 import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
 import Effect from '@civ-clone/core-rule/Effect';
 import Expansion from '@civ-clone/base-leader-personality/Rules/Player/Expansion';
+import FoundsCities from '@civ-clone/base-unit-trait-founds-cities/FoundsCities';
 import HomeGuard from '@civ-clone/base-leader-personality/Rules/Player/HomeGuard';
 import LandCare from '@civ-clone/base-leader-personality/Rules/Player/LandCare';
 import { Library } from '@civ-clone/base-city-improvement-library/Library';
@@ -70,6 +71,11 @@ const isMilitary = (item: object, ruleRegistry: RuleRegistry): boolean =>
   !hasTrait(item as typeof Unit, Terraforms, ruleRegistry) &&
   !hasTrait(item as typeof Unit, NonCombatant, ruleRegistry);
 
+// A unit that can found a city.
+const foundsCities = (item: object, ruleRegistry: RuleRegistry): boolean =>
+  Object.prototype.isPrototypeOf.call(Unit, item) &&
+  hasTrait(item as typeof Unit, FoundsCities, ruleRegistry);
+
 export const getRules = (
   ruleRegistry: RuleRegistry,
   traitRegistry: TraitRegistry = traitRegistryInstance,
@@ -101,10 +107,15 @@ export const getRules = (
       `civ2-civilization:player/personality/${name}`;
 
   return [
-    // Science: the AI's rate is civilize + (10 − luxuries) / 2 (`civ.cpp` 3283–3333).
+    // Science: the AI's rate is civilize + (10 − luxuries) / 2 (`civ.cpp` 3283–3333). A player with a place of their own
+    //  on the scale leans twice as far, two tenths at its ends (civ-clone/web-renderer#2361): one is too little to tell.
     new ScienceBias(
       id('science-bias'),
-      new Effect((player: Player): number => learning(player))
+      new Effect((player: Player): number => {
+        const own = ownPlace(player, LearningScale, personalityRegistry);
+
+        return own === null ? learning(player) : own * 2;
+      })
     ),
 
     // War weariness under the Republic and Democracy weighs (attack + aggressive units) × (7 − civilize) in its
@@ -123,6 +134,17 @@ export const getRules = (
       )
     ),
 
+    // But not at the cost of its cities: a scholarly leader's Settlers count for as much more, so that a Library doesn't
+    //  come before the next city (civ-clone/web-renderer#2361).
+    new BuildWeight(
+      id('build-weight/scholars-settle'),
+      new Effect((player: Player, item: object): number =>
+        foundsCities(item, ruleRegistry)
+          ? between(learning(player), 1, 1, 2)
+          : 1
+      )
+    ),
+
     // War weariness (civ-clone/web-renderer#2361): a leader placed above the middle of its scale has fewer attackers out
     //  at once, at its end one for each eight cities. Only one given a place of its own: the original's weary leaders
     //  are its Militaristic ones, who mind no more than which government suits them.
@@ -138,13 +160,13 @@ export const getRules = (
       )
     ),
 
-    // The land (civ-clone/web-renderer#2361): a leader who looks after it keeps half as many workers again improving
-    //  it, and a careless one half as many. Not twice as many, as under Civ1's rules: Civilization II already keeps one
-    //  for every two to four cities, and each is a founder the leader does without.
+    // The land (civ-clone/web-renderer#2361): a leader who looks after it keeps twice as many workers improving it, and a
+    //  careless one half as many, as under Civ1's rules. Each is a founder the leader does without, so the AI holds back
+    //  while there are cities to found (simple-ai-client's `workersWanted`).
     new LandCare(
       id('land-care'),
       new Effect((player: Player): number =>
-        between(place(player, StewardshipScale), 0.5, 1, 1.5)
+        between(place(player, StewardshipScale), 0.5, 1, 2)
       )
     ),
 

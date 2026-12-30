@@ -11,6 +11,7 @@ const BuildWeight_1 = require("@civ-clone/base-leader-personality/Rules/Player/B
 const CityImprovement_1 = require("@civ-clone/core-city-improvement/CityImprovement");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
 const Expansion_1 = require("@civ-clone/base-leader-personality/Rules/Player/Expansion");
+const FoundsCities_1 = require("@civ-clone/base-unit-trait-founds-cities/FoundsCities");
 const HomeGuard_1 = require("@civ-clone/base-leader-personality/Rules/Player/HomeGuard");
 const LandCare_1 = require("@civ-clone/base-leader-personality/Rules/Player/LandCare");
 const Library_1 = require("@civ-clone/base-city-improvement-library/Library");
@@ -45,6 +46,9 @@ const isImprovement = (item) => Object.prototype.isPrototypeOf.call(CityImprovem
 const isMilitary = (item, ruleRegistry) => Object.prototype.isPrototypeOf.call(Unit_1.default, item) &&
     !(0, traits_1.hasTrait)(item, Terraforms_1.default, ruleRegistry) &&
     !(0, traits_1.hasTrait)(item, NonCombatant_1.default, ruleRegistry);
+// A unit that can found a city.
+const foundsCities = (item, ruleRegistry) => Object.prototype.isPrototypeOf.call(Unit_1.default, item) &&
+    (0, traits_1.hasTrait)(item, FoundsCities_1.default, ruleRegistry);
 const getRules = (ruleRegistry, traitRegistry = TraitRegistry_1.instance, personalityRegistry) => {
     const place = (0, byPlace_1.placeReader)(traitRegistry, undefined, personalityRegistry), 
     // Each of @LEADERS' attitudes read here, from where the leader stands on its scale: −1, 0 or 1 for the original's
@@ -62,14 +66,23 @@ const getRules = (ruleRegistry, traitRegistry = TraitRegistry_1.instance, person
     // Pollution goes by two scales at once, which one place can't stand for exactly: a player's own, or `null`.
     stewardship = (player) => (0, playerPlace_1.ownPlace)(player, Scales_1.StewardshipScale, personalityRegistry), id = (name) => `civ2-civilization:player/personality/${name}`;
     return [
-        // Science: the AI's rate is civilize + (10 − luxuries) / 2 (`civ.cpp` 3283–3333).
-        new ScienceBias_1.default(id('science-bias'), new Effect_1.default((player) => learning(player))),
+        // Science: the AI's rate is civilize + (10 − luxuries) / 2 (`civ.cpp` 3283–3333). A player with a place of their own
+        //  on the scale leans twice as far, two tenths at its ends (civ-clone/web-renderer#2361): one is too little to tell.
+        new ScienceBias_1.default(id('science-bias'), new Effect_1.default((player) => {
+            const own = (0, playerPlace_1.ownPlace)(player, Scales_1.LearningScale, personalityRegistry);
+            return own === null ? learning(player) : own * 2;
+        })),
         // War weariness under the Republic and Democracy weighs (attack + aggressive units) × (7 − civilize) in its
         //  government score (`city.cpp` 4525–4553).
         new MilitaryUnhappinessTolerance_1.default(id('military-unhappiness-tolerance'), new Effect_1.default((player) => tolerance(player))),
         // Learning also shows in what cities build first: what makes science counts for twice as much to a scholarly leader,
         //  and half as much to one who cares little for it (civ-clone/web-renderer#2361).
         new BuildWeight_1.default(id('build-weight/learning'), new Effect_1.default((player, item) => forScience.includes(item) ? (0, byPlace_1.default)(learning(player), 0.5, 1, 2) : 1)),
+        // But not at the cost of its cities: a scholarly leader's Settlers count for as much more, so that a Library doesn't
+        //  come before the next city (civ-clone/web-renderer#2361).
+        new BuildWeight_1.default(id('build-weight/scholars-settle'), new Effect_1.default((player, item) => foundsCities(item, ruleRegistry)
+            ? (0, byPlace_1.default)(learning(player), 1, 1, 2)
+            : 1)),
         // War weariness (civ-clone/web-renderer#2361): a leader placed above the middle of its scale has fewer attackers out
         //  at once, at its end one for each eight cities. Only one given a place of its own: the original's weary leaders
         //  are its Militaristic ones, who mind no more than which government suits them.
@@ -77,10 +90,10 @@ const getRules = (ruleRegistry, traitRegistry = TraitRegistry_1.instance, person
             var _a;
             return (0, byPlace_1.default)((_a = (0, playerPlace_1.ownPlace)(player, Scales_1.WarWearinessScale, personalityRegistry)) !== null && _a !== void 0 ? _a : 0, 0, 0, 8);
         })),
-        // The land (civ-clone/web-renderer#2361): a leader who looks after it keeps half as many workers again improving
-        //  it, and a careless one half as many. Not twice as many, as under Civ1's rules: Civilization II already keeps one
-        //  for every two to four cities, and each is a founder the leader does without.
-        new LandCare_1.default(id('land-care'), new Effect_1.default((player) => (0, byPlace_1.default)(place(player, Scales_1.StewardshipScale), 0.5, 1, 1.5))),
+        // The land (civ-clone/web-renderer#2361): a leader who looks after it keeps twice as many workers improving it, and a
+        //  careless one half as many, as under Civ1's rules. Each is a founder the leader does without, so the AI holds back
+        //  while there are cities to found (simple-ai-client's `workersWanted`).
+        new LandCare_1.default(id('land-care'), new Effect_1.default((player) => (0, byPlace_1.default)(place(player, Scales_1.StewardshipScale), 0.5, 1, 2))),
         // Marching (civ-clone/web-renderer#2361): a cautious leader marches only on the cities of a player it's a match for.
         //  The rest, like every leader before, march on whoever is nearest.
         new MarchCaution_1.default(id('march-caution'), new Effect_1.default((player) => (0, byPlace_1.default)(boldness(player), 1, 0, 0))),

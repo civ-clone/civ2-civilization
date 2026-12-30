@@ -26,6 +26,11 @@ import MarchCaution from '@civ-clone/base-leader-personality/Rules/Player/MarchC
 import SeaAmbition from '@civ-clone/base-leader-personality/Rules/Player/SeaAmbition';
 import ScienceBias from '@civ-clone/base-leader-personality/Rules/Player/ScienceBias';
 import WantedAdvances from '@civ-clone/base-leader-personality/Rules/Player/WantedAdvances';
+import Criterion from '@civ-clone/core-rule/Criterion';
+import Effect from '@civ-clone/core-rule/Effect';
+import Terraforms from '@civ-clone/base-unit-trait-terraforms/Terraforms';
+import FoundsCities from '@civ-clone/base-unit-trait-founds-cities/FoundsCities';
+import UnitTraits from '@civ-clone/core-unit/Rules/UnitTraits';
 import { expect } from 'chai';
 import {
   AggressionScale,
@@ -211,7 +216,8 @@ describe('personality', (): void => {
       // Scholarly, and as Genghis Khan in everything else.
       personality.setPlace(LearningScale, 1);
 
-      expect(sum(game.rules, ScienceBias, player)).equal(1);
+      // A place of its own leans twice as far as the leader's.
+      expect(sum(game.rules, ScienceBias, player)).equal(2);
       expect(sum(game.rules, MilitaryUnhappinessTolerance, player)).equal(
         sum(game.rules, MilitaryUnhappinessTolerance, genghis)
       );
@@ -241,7 +247,7 @@ describe('personality', (): void => {
         [
           [-1, 0.5, 0, 0.5],
           [0, 1, 0, 1],
-          [1, 1.5, 8, 2],
+          [1, 2, 8, 2],
         ] as [number, number, number, number][]
       ).forEach(([place, care, strain, science]) => {
         [
@@ -265,5 +271,96 @@ describe('personality', (): void => {
 
       game.extension(personalities).unregister(personality);
     });
+  });
+
+  // How much each of the original leaders wants Settlers, and how many work its land against what the rule set asks.
+  it('has the original’s Civilized leaders want Settlers more, and its Civilized or Friendly ones look after their land', (): void => {
+    class Founder extends Unit {}
+
+    const founds = new UnitTraits(
+      new Criterion(
+        (UnitType: typeof Unit): boolean => (UnitType as unknown) === Founder
+      ),
+      // As Settlers do: working the land too, they're no military unit.
+      new Effect(() => [new FoundsCities(), new Terraforms()])
+    );
+
+    game.rules.register(founds);
+
+    try {
+      expect(
+        (Object.values(Leaders) as (typeof Leader)[])
+          .map((LeaderType): [string, number, number] => {
+            const player = playerFor(LeaderType);
+
+            return [
+              LeaderType.name,
+              product(game.rules, BuildWeight, player, Founder),
+              product(game.rules, LandCare, player),
+            ];
+          })
+          .filter(([, settlers, care]) => settlers !== 1 || care !== 1)
+      ).to.have.deep.members([
+        ['Hammurabi', 2, 2],
+        ['AbrahamLincoln', 2, 2],
+        ['JuliusCaesar', 2, 1.5],
+        ['RamessesII', 2, 1.5],
+        ['MoctezumaII', 2, 1.5],
+        ['MaoZedong', 2, 1.5],
+        ['FrederickTheGreat', 2, 1],
+        ['NapoleonI', 2, 1],
+        ['MahatmaGandhi', 1, 1.5],
+        ['Brennus', 1, 1.5],
+        ['AlexanderTheGreat', 1, 0.75],
+        ['Shaka', 1, 0.75],
+        ['RagnarLodbrok', 1, 0.75],
+        ['HannibalBarca', 1, 0.75],
+        ['CatherineTheGreat', 1, 0.5],
+        ['GenghisKhan', 1, 0.5],
+        ['TokugawaIeyasu', 1, 0.5],
+      ]);
+    } finally {
+      game.rules.unregister(founds);
+    }
+  });
+
+  it('has a scholarly leader want Settlers as much more as it does Libraries (civ-clone/web-renderer#2361)', (): void => {
+    const player = playerFor(Leaders.SittingBull),
+      personality = game.extension(personalities).forPlayer(player);
+
+    class Founder extends Unit {}
+    class Fighter extends Unit {}
+
+    const founds = new UnitTraits(
+      new Criterion(
+        (UnitType: typeof Unit): boolean => (UnitType as unknown) === Founder
+      ),
+      new Effect(() => [new FoundsCities()])
+    );
+
+    game.rules.register(founds);
+
+    try {
+      (
+        [
+          [-1, 0.5, 1],
+          [0, 1, 1],
+          [1, 2, 2],
+        ] as [number, number, number][]
+      ).forEach(([place, science, settlers]) => {
+        personality.setPlace(LearningScale, place);
+
+        expect(product(game.rules, BuildWeight, player, Library)).equal(
+          science
+        );
+        expect(product(game.rules, BuildWeight, player, Founder)).equal(
+          settlers
+        );
+        expect(product(game.rules, BuildWeight, player, Fighter)).equal(1);
+      });
+    } finally {
+      game.rules.unregister(founds);
+      game.extension(personalities).unregister(personality);
+    }
   });
 });
