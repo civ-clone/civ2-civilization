@@ -124,7 +124,7 @@ export const getRules = (
     ),
 
     // War weariness (civ-clone/web-renderer#2361): a leader placed above the middle of its scale has fewer attackers out
-    //  at once, at its end one for each three cities. Only one given a place of its own: the original's weary leaders
+    //  at once, at its end one for each eight cities. Only one given a place of its own: the original's weary leaders
     //  are its Militaristic ones, who mind no more than which government suits them.
     new WarStrain(
       id('war-strain'),
@@ -133,7 +133,7 @@ export const getRules = (
           ownPlace(player, WarWearinessScale, personalityRegistry) ?? 0,
           0,
           0,
-          3
+          8
         )
       )
     ),
