@@ -30,6 +30,7 @@ import { Library } from '@civ-clone/base-city-improvement-library/Library';
 import MarchCaution from '@civ-clone/base-leader-personality/Rules/Player/MarchCaution';
 import MilitaryUnhappinessTolerance from '@civ-clone/base-leader-personality/Rules/Player/MilitaryUnhappinessTolerance';
 import NonCombatant from '@civ-clone/base-unit-trait-non-combatant/NonCombatant';
+import OddsWanted from '@civ-clone/base-leader-personality/Rules/Player/OddsWanted';
 import OverseasReach from '@civ-clone/base-leader-personality/Rules/Player/OverseasReach';
 import OverseasSettlers from '@civ-clone/base-leader-personality/Rules/Player/OverseasSettlers';
 import Player from '@civ-clone/core-player/Player';
@@ -229,6 +230,16 @@ export const getRules = (
       id('attack-confidence'),
       new Effect((player: Player): number =>
         between(boldness(player), 0.9, 1, 1.25)
+      )
+    ),
+
+    // The odds it fights at: a cautious leader wants a better chance still, and a bold one takes a worse
+    //  (civ-clone/web-renderer#2361). With its confidence, its units attack at 0.8, 0.6 or about 0.34, and beside one
+    //  of its cities at 0.3, 0.25 or about 0.18.
+    new OddsWanted(
+      id('odds-wanted'),
+      new Effect((player: Player): number =>
+        between(boldness(player), 1.2, 1, 0.7)
       )
     ),
 

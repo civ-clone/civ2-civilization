@@ -17,6 +17,7 @@ import Expansion from '@civ-clone/base-leader-personality/Rules/Player/Expansion
 import { Game } from '@civ-clone/core-game';
 import Leader from '@civ-clone/core-civilization/Leader';
 import MilitaryUnhappinessTolerance from '@civ-clone/base-leader-personality/Rules/Player/MilitaryUnhappinessTolerance';
+import OddsWanted from '@civ-clone/base-leader-personality/Rules/Player/OddsWanted';
 import OverseasReach from '@civ-clone/base-leader-personality/Rules/Player/OverseasReach';
 import OverseasSettlers from '@civ-clone/base-leader-personality/Rules/Player/OverseasSettlers';
 import Player from '@civ-clone/core-player/Player';
@@ -83,6 +84,11 @@ describe('personality', (): void => {
         product(game.rules, AttackConfidence, player, sittingBull)
       )
     ).eql([1.25, 0.9, 1]);
+    expect(
+      [genghis, hammurabi, sittingBull].map((player) =>
+        product(game.rules, OddsWanted, player)
+      )
+    ).eql([0.7, 1.2, 1]);
     expect(product(game.rules, Expansion, genghis)).closeTo(
       (5 / 3) * (6 / 7),
       1e-9
