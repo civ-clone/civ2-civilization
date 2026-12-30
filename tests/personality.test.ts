@@ -209,6 +209,33 @@ describe('personality', (): void => {
       );
     });
 
+    it('weighs improvements by the building scale and units by the army one', (): void => {
+      const player = playerFor(Leaders.GenghisKhan),
+        personality = game.extension(personalities).forPlayer(player),
+        weights = (): number[] =>
+          [Temple, Legion].map((item) =>
+            product(game.rules, BuildWeight, player, item)
+          );
+
+      // Militaristic, so each follows that until it's set apart.
+      expect(weights()).eql([2 / 3, 4 / 3]);
+
+      personality.setPlace(BuildingScale, 1);
+      expect(weights()).eql([2, 4 / 3]);
+
+      personality.setPlace(BuildingScale, -1);
+      expect(weights()).eql([0.5, 4 / 3]);
+
+      personality.setPlace(ArmyScale, -1);
+      expect(weights()).eql([0.5, 2 / 3]);
+
+      personality.setPlace(BuildingScale, 0);
+      personality.setPlace(ArmyScale, 0);
+      expect(weights()).eql([1, 1]);
+
+      game.extension(personalities).unregister(personality);
+    });
+
     it('moves one behaviour alone by a place on its own scale', (): void => {
       const player = playerFor(Leaders.GenghisKhan),
         personality = game.extension(personalities).forPlayer(player);
