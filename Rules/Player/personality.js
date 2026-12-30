@@ -77,9 +77,11 @@ const getRules = (ruleRegistry, traitRegistry = TraitRegistry_1.instance, person
             var _a;
             return (0, byPlace_1.default)((_a = (0, playerPlace_1.ownPlace)(player, Scales_1.WarWearinessScale, personalityRegistry)) !== null && _a !== void 0 ? _a : 0, 0, 0, 8);
         })),
-        // The land (civ-clone/web-renderer#2361): a leader who looks after it keeps twice the workers improving it, and a
+        // The land (civ-clone/web-renderer#2361): a leader who looks after it keeps half as many workers again improving it, and a
         //  careless one half as many.
-        new LandCare_1.default(id('land-care'), new Effect_1.default((player) => (0, byPlace_1.default)(place(player, Scales_1.StewardshipScale), 0.5, 1, 2))),
+        //  Not twice as many, as under Civ1's rules: Civilization II already keeps one for every two to four cities, and every
+        //  one of them is a founder the leader does without.
+        new LandCare_1.default(id('land-care'), new Effect_1.default((player) => (0, byPlace_1.default)(place(player, Scales_1.StewardshipScale), 0.5, 1, 1.5))),
         // Marching (civ-clone/web-renderer#2361): a cautious leader marches only on the cities of a player it's a match for.
         //  The rest, like every leader before, march on whoever is nearest.
         new MarchCaution_1.default(id('march-caution'), new Effect_1.default((player) => (0, byPlace_1.default)(boldness(player), 1, 0, 0))),
