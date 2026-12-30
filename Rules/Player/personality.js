@@ -17,6 +17,7 @@ const Library_1 = require("@civ-clone/base-city-improvement-library/Library");
 const MarchCaution_1 = require("@civ-clone/base-leader-personality/Rules/Player/MarchCaution");
 const MilitaryUnhappinessTolerance_1 = require("@civ-clone/base-leader-personality/Rules/Player/MilitaryUnhappinessTolerance");
 const NonCombatant_1 = require("@civ-clone/base-unit-trait-non-combatant/NonCombatant");
+const OddsWanted_1 = require("@civ-clone/base-leader-personality/Rules/Player/OddsWanted");
 const OverseasReach_1 = require("@civ-clone/base-leader-personality/Rules/Player/OverseasReach");
 const OverseasSettlers_1 = require("@civ-clone/base-leader-personality/Rules/Player/OverseasSettlers");
 const PollutionConcern_1 = require("@civ-clone/base-leader-personality/Rules/Player/PollutionConcern");
@@ -113,6 +114,10 @@ const getRules = (ruleRegistry, traitRegistry = TraitRegistry_1.instance, person
             : (0, byPlace_1.default)(peaceable(player), 2, 1, 1))),
         // attack: an aggressive leader inclines to war, a friendly one to peace (`diplomacy.cpp` 409, 2282, 5540).
         new AttackConfidence_1.default(id('attack-confidence'), new Effect_1.default((player) => (0, byPlace_1.default)(boldness(player), 0.9, 1, 1.25))),
+        // The odds it fights at: a cautious leader wants a better chance still, and a bold one takes a worse
+        //  (civ-clone/web-renderer#2361). With its confidence, its units attack at 0.8, 0.6 or about 0.34, and beside one
+        //  of its cities at 0.3, 0.25 or about 0.18.
+        new OddsWanted_1.default(id('odds-wanted'), new Effect_1.default((player) => (0, byPlace_1.default)(boldness(player), 1.2, 1, 0.7))),
         // Pollution: a civilized or friendly leader cleans it up more readily. A player with a place of their own on
         //  `StewardshipScale` goes by that alone, between the two together at their least (0.75 × 0.75) and their most
         //  (1.5 × 1.25).
