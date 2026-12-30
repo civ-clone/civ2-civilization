@@ -22,13 +22,17 @@ Civilization II's 21 tribes on the shared `base-civilization-*` packages, each d
   leans science (`ScienceBias`), war weariness (`MilitaryUnhappinessTolerance`), production (`BuildWeight`), the army
   (`ArmySize`) and Settlers (`Expansion`); expand sets Settlers (`Expansion`) and overseas settling
   (`OverseasSettlers`); attack sets `AttackConfidence`; civilize and attack set `PollutionConcern`. Which attitude
-  drives what follows where the original's AI reads it; the amounts are those Civ1's personality uses. No
+  drives what follows where the original's AI reads it. Beyond the original, expand also sets how far a leader looks to
+  the sea (`SeaAmbition`, `OverseasReach`), attack its garrisons and whose cities it marches on (`HomeGuard`,
+  `MarchCaution`), and stewardship its workers (`LandCare`); a player given a place of its own on the war weariness
+  scale has fewer attackers out (`WarStrain`). The amounts are those Civ1's personality uses, but for `LandCare`. No
   `WantedAdvances` (the original's science never stops) or `AdvanceGrade`.
 
 `data/leaders.ts` holds the numbers, row by row. `tests/rulesTxt.test.ts` compares them with your own RULES.TXT when
 `CIV2_PATH` is set.
 
 ## Not yet here
+
 - Civ2's own leader names and female leaders (the Celts are led by Brennus, not Cunobelin or Boadicea). No Civilopedia
   text.
 - Civ2's titles differ by tribe and by a male or female leader (`civ_leader_title`: RULES.TXT's @GOVERNMENTS, unless

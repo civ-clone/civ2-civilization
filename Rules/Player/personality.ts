@@ -138,10 +138,9 @@ export const getRules = (
       )
     ),
 
-    // The land (civ-clone/web-renderer#2361): a leader who looks after it keeps half as many workers again improving it, and a
-    //  careless one half as many.
-    //  Not twice as many, as under Civ1's rules: Civilization II already keeps one for every two to four cities, and every
-    //  one of them is a founder the leader does without.
+    // The land (civ-clone/web-renderer#2361): a leader who looks after it keeps half as many workers again improving
+    //  it, and a careless one half as many. Not twice as many, as under Civ1's rules: Civilization II already keeps one
+    //  for every two to four cities, and each is a founder the leader does without.
     new LandCare(
       id('land-care'),
       new Effect((player: Player): number =>
