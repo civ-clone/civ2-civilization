@@ -24,16 +24,25 @@ import BuildWeight from '@civ-clone/base-leader-personality/Rules/Player/BuildWe
 import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
 import Effect from '@civ-clone/core-rule/Effect';
 import Expansion from '@civ-clone/base-leader-personality/Rules/Player/Expansion';
+import HomeGuard from '@civ-clone/base-leader-personality/Rules/Player/HomeGuard';
+import LandCare from '@civ-clone/base-leader-personality/Rules/Player/LandCare';
+import { Library } from '@civ-clone/base-city-improvement-library/Library';
+import MarchCaution from '@civ-clone/base-leader-personality/Rules/Player/MarchCaution';
 import MilitaryUnhappinessTolerance from '@civ-clone/base-leader-personality/Rules/Player/MilitaryUnhappinessTolerance';
 import NonCombatant from '@civ-clone/base-unit-trait-non-combatant/NonCombatant';
+import OverseasReach from '@civ-clone/base-leader-personality/Rules/Player/OverseasReach';
 import OverseasSettlers from '@civ-clone/base-leader-personality/Rules/Player/OverseasSettlers';
 import Player from '@civ-clone/core-player/Player';
 import PollutionConcern from '@civ-clone/base-leader-personality/Rules/Player/PollutionConcern';
 import Rule from '@civ-clone/core-rule/Rule';
+import SeaAmbition from '@civ-clone/base-leader-personality/Rules/Player/SeaAmbition';
 import { RuleRegistry } from '@civ-clone/core-rule/RuleRegistry';
 import ScienceBias from '@civ-clone/base-leader-personality/Rules/Player/ScienceBias';
 import Terraforms from '@civ-clone/base-unit-trait-terraforms/Terraforms';
 import Unit from '@civ-clone/core-unit/Unit';
+import { ResearchLab } from '@civ-clone/base-city-improvement-researchlab/ResearchLab';
+import { University } from '@civ-clone/base-city-improvement-university/University';
+import WarStrain from '@civ-clone/base-leader-personality/Rules/Player/WarStrain';
 import Wonder from '@civ-clone/core-wonder/Wonder';
 import { hasTrait } from '@civ-clone/core-unit/traits';
 import between, {
@@ -46,6 +55,9 @@ import between, {
 //  (OpenCiv2, richardpenman/civ2@e39fe7b); the amounts are the ones Civ1's personality uses for the same traits, as
 //  the AI is tuned to them. The original's full negotiation personality is civ2-diplomacy's, which reads the traits
 //  itself.
+
+// What a city builds for science.
+const forScience: object[] = [Library, University, ResearchLab];
 
 const isImprovement = (item: object): boolean =>
   Object.prototype.isPrototypeOf.call(CityImprovement, item) &&
@@ -102,6 +114,56 @@ export const getRules = (
       new Effect((player: Player): number => tolerance(player))
     ),
 
+    // Learning also shows in what cities build first: what makes science counts for twice as much to a scholarly leader,
+    //  and half as much to one who cares little for it (civ-clone/web-renderer#2361).
+    new BuildWeight(
+      id('build-weight/learning'),
+      new Effect((player: Player, item: object): number =>
+        forScience.includes(item) ? between(learning(player), 0.5, 1, 2) : 1
+      )
+    ),
+
+    // War weariness (civ-clone/web-renderer#2361): a leader placed above the middle of its scale has fewer attackers out
+    //  at once, at its end one for each eight cities. Only one given a place of its own: the original's weary leaders
+    //  are its Militaristic ones, who mind no more than which government suits them.
+    new WarStrain(
+      id('war-strain'),
+      new Effect((player: Player): number =>
+        between(
+          ownPlace(player, WarWearinessScale, personalityRegistry) ?? 0,
+          0,
+          0,
+          8
+        )
+      )
+    ),
+
+    // The land (civ-clone/web-renderer#2361): a leader who looks after it keeps half as many workers again improving
+    //  it, and a careless one half as many. Not twice as many, as under Civ1's rules: Civilization II already keeps one
+    //  for every two to four cities, and each is a founder the leader does without.
+    new LandCare(
+      id('land-care'),
+      new Effect((player: Player): number =>
+        between(place(player, StewardshipScale), 0.5, 1, 1.5)
+      )
+    ),
+
+    // Marching (civ-clone/web-renderer#2361): a cautious leader marches only on the cities of a player it's a match for.
+    //  The rest, like every leader before, march on whoever is nearest.
+    new MarchCaution(
+      id('march-caution'),
+      new Effect((player: Player): number => between(boldness(player), 1, 0, 0))
+    ),
+
+    // The home guard: a cautious leader keeps half as many defenders again in its cities, and a bold one half as many,
+    //  with the rest free to fight (civ-clone/web-renderer#2361).
+    new HomeGuard(
+      id('home-guard'),
+      new Effect((player: Player): number =>
+        between(boldness(player), 1.5, 1, 0.5)
+      )
+    ),
+
     // Expansion: expand sets the continent policy (`ai.cpp` 979, 1252) and, with civilize, the weight of Settlers in
     //  production (`city_production.cpp` 1748–1854).
     new Expansion(
@@ -118,6 +180,24 @@ export const getRules = (
       id('overseas-settlers'),
       new Effect((player: Player): number =>
         between(seafaring(player), 0, 0, 0.5)
+      )
+    ),
+    // And once home is full, a leader who stays ashore settles overseas from only a quarter of its cities
+    //  (civ-clone/web-renderer#2361); everyone else's go from them all.
+    new OverseasReach(
+      id('overseas-reach'),
+      new Effect((player: Player): number =>
+        between(seafaring(player), 0.25, 1, 1)
+      )
+    ),
+
+    // The sea (civ-clone/web-renderer#2361, Dom: read in more places, for more to customise): how long a leader spends
+    //  on a ship to explore with, how many warships it keeps for its ports, and whether it heads for a transport while
+    //  its land, once explored, still has room. Not the original's.
+    new SeaAmbition(
+      id('sea-ambition'),
+      new Effect((player: Player): number =>
+        between(seafaring(player), 0.5, 1, 1.5)
       )
     ),
 

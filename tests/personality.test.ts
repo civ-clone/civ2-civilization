@@ -1,8 +1,13 @@
+import LandCare from '@civ-clone/base-leader-personality/Rules/Player/LandCare';
+import WarStrain from '@civ-clone/base-leader-personality/Rules/Player/WarStrain';
+import { Library } from '@civ-clone/base-city-improvement-library/Library';
 import {
   ArmyScale,
   BoldnessScale,
+  BuildingScale,
   LearningScale,
   StewardshipScale,
+  WarWearinessScale,
 } from '@civ-clone/base-leader-personality/Scales';
 import * as Leaders from '../Leaders';
 import { product, sum } from '@civ-clone/base-leader-personality/lib/combine';
@@ -12,9 +17,13 @@ import Expansion from '@civ-clone/base-leader-personality/Rules/Player/Expansion
 import { Game } from '@civ-clone/core-game';
 import Leader from '@civ-clone/core-civilization/Leader';
 import MilitaryUnhappinessTolerance from '@civ-clone/base-leader-personality/Rules/Player/MilitaryUnhappinessTolerance';
+import OverseasReach from '@civ-clone/base-leader-personality/Rules/Player/OverseasReach';
 import OverseasSettlers from '@civ-clone/base-leader-personality/Rules/Player/OverseasSettlers';
 import Player from '@civ-clone/core-player/Player';
 import PollutionConcern from '@civ-clone/base-leader-personality/Rules/Player/PollutionConcern';
+import HomeGuard from '@civ-clone/base-leader-personality/Rules/Player/HomeGuard';
+import MarchCaution from '@civ-clone/base-leader-personality/Rules/Player/MarchCaution';
+import SeaAmbition from '@civ-clone/base-leader-personality/Rules/Player/SeaAmbition';
 import ScienceBias from '@civ-clone/base-leader-personality/Rules/Player/ScienceBias';
 import WantedAdvances from '@civ-clone/base-leader-personality/Rules/Player/WantedAdvances';
 import { expect } from 'chai';
@@ -85,6 +94,23 @@ describe('personality', (): void => {
     expect(product(game.rules, Expansion, sittingBull)).equal(1);
     expect(sum(game.rules, OverseasSettlers, genghis)).equal(0.5);
     expect(sum(game.rules, OverseasSettlers, hammurabi)).equal(0);
+    // What each makes of the sea: ships to explore with, warships, and how soon it looks overseas.
+    // Genghis is Aggressive and Hammurabi Friendly.
+    expect(
+      [genghis, sittingBull, hammurabi].map((player) => [
+        product(game.rules, HomeGuard, player),
+        sum(game.rules, MarchCaution, player, sittingBull),
+      ])
+    ).eql([
+      [0.5, 0],
+      [1, 0],
+      [1.5, 1],
+    ]);
+    expect(product(game.rules, SeaAmbition, genghis)).equal(1.5);
+    expect(product(game.rules, SeaAmbition, hammurabi)).equal(0.5);
+    expect(product(game.rules, OverseasReach, hammurabi)).equal(0.25);
+    expect(product(game.rules, OverseasReach, genghis)).equal(1);
+    expect(product(game.rules, SeaAmbition, sittingBull)).equal(1);
   });
 
   it('minds pollution more for a civilized or friendly leader', (): void => {
@@ -207,6 +233,35 @@ describe('personality', (): void => {
       personality.setPlace(StewardshipScale, 1);
 
       expect(product(game.rules, PollutionConcern, player)).equal(1.875);
+
+      // The land, attackers in the field and what's built for science (civ-clone/web-renderer#2361), at each end.
+      expect(sum(game.rules, WarStrain, player)).equal(0);
+
+      (
+        [
+          [-1, 0.5, 0, 0.5],
+          [0, 1, 0, 1],
+          [1, 1.5, 8, 2],
+        ] as [number, number, number, number][]
+      ).forEach(([place, care, strain, science]) => {
+        [
+          StewardshipScale,
+          WarWearinessScale,
+          LearningScale,
+          BuildingScale,
+        ].forEach((ScaleType) =>
+          personality.setPlace(
+            ScaleType,
+            ScaleType === BuildingScale ? 0 : place
+          )
+        );
+
+        expect(product(game.rules, LandCare, player)).equal(care);
+        expect(sum(game.rules, WarStrain, player)).equal(strain);
+        expect(product(game.rules, BuildWeight, player, Library)).equal(
+          science
+        );
+      });
 
       game.extension(personalities).unregister(personality);
     });
