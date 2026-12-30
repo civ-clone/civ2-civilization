@@ -66,8 +66,12 @@ const getRules = (ruleRegistry, traitRegistry = TraitRegistry_1.instance, person
     // Pollution goes by two scales at once, which one place can't stand for exactly: a player's own, or `null`.
     stewardship = (player) => (0, playerPlace_1.ownPlace)(player, Scales_1.StewardshipScale, personalityRegistry), id = (name) => `civ2-civilization:player/personality/${name}`;
     return [
-        // Science: the AI's rate is civilize + (10 − luxuries) / 2 (`civ.cpp` 3283–3333).
-        new ScienceBias_1.default(id('science-bias'), new Effect_1.default((player) => learning(player))),
+        // Science: the AI's rate is civilize + (10 − luxuries) / 2 (`civ.cpp` 3283–3333). A player with a place of their own
+        //  on the scale leans twice as far, two tenths at its ends (civ-clone/web-renderer#2361): one is too little to tell.
+        new ScienceBias_1.default(id('science-bias'), new Effect_1.default((player) => {
+            const own = (0, playerPlace_1.ownPlace)(player, Scales_1.LearningScale, personalityRegistry);
+            return own === null ? learning(player) : own * 2;
+        })),
         // War weariness under the Republic and Democracy weighs (attack + aggressive units) × (7 − civilize) in its
         //  government score (`city.cpp` 4525–4553).
         new MilitaryUnhappinessTolerance_1.default(id('military-unhappiness-tolerance'), new Effect_1.default((player) => tolerance(player))),

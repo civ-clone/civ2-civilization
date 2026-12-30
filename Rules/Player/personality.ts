@@ -107,10 +107,15 @@ export const getRules = (
       `civ2-civilization:player/personality/${name}`;
 
   return [
-    // Science: the AI's rate is civilize + (10 − luxuries) / 2 (`civ.cpp` 3283–3333).
+    // Science: the AI's rate is civilize + (10 − luxuries) / 2 (`civ.cpp` 3283–3333). A player with a place of their own
+    //  on the scale leans twice as far, two tenths at its ends (civ-clone/web-renderer#2361): one is too little to tell.
     new ScienceBias(
       id('science-bias'),
-      new Effect((player: Player): number => learning(player))
+      new Effect((player: Player): number => {
+        const own = ownPlace(player, LearningScale, personalityRegistry);
+
+        return own === null ? learning(player) : own * 2;
+      })
     ),
 
     // War weariness under the Republic and Democracy weighs (attack + aggressive units) × (7 − civilize) in its

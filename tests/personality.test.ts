@@ -215,7 +215,8 @@ describe('personality', (): void => {
       // Scholarly, and as Genghis Khan in everything else.
       personality.setPlace(LearningScale, 1);
 
-      expect(sum(game.rules, ScienceBias, player)).equal(1);
+      // A place of its own leans twice as far as the leader's.
+      expect(sum(game.rules, ScienceBias, player)).equal(2);
       expect(sum(game.rules, MilitaryUnhappinessTolerance, player)).equal(
         sum(game.rules, MilitaryUnhappinessTolerance, genghis)
       );
