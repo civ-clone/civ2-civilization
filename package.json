@@ -30,6 +30,9 @@
     "typescript": "^4.0.0"
   },
   "dependencies": {
+    "@civ-clone/base-city-improvement-library": "^0.1.0",
+    "@civ-clone/base-city-improvement-researchlab": "^0.1.0",
+    "@civ-clone/base-city-improvement-university": "^0.1.0",
     "@civ-clone/base-civilization-american": "^0.1.3",
     "@civ-clone/base-civilization-aztec": "^0.1.2",
     "@civ-clone/base-civilization-babylonian": "^0.1.2",
@@ -58,7 +61,7 @@
     "@civ-clone/base-government-fundamentalism": "^0.1.1",
     "@civ-clone/base-government-monarchy": "^0.1.0",
     "@civ-clone/base-government-republic": "^0.1.0",
-    "@civ-clone/base-leader-personality": "^0.1.7",
+    "@civ-clone/base-leader-personality": "^0.1.8",
     "@civ-clone/base-leader-trait-aggression": "^0.1.2",
     "@civ-clone/base-leader-trait-development": "^0.1.2",
     "@civ-clone/base-leader-trait-militarism": "^0.1.2",
@@ -71,9 +74,6 @@
     "@civ-clone/core-player": "^0.1.10",
     "@civ-clone/core-rule": "^0.1.9",
     "@civ-clone/core-unit": "^0.1.32",
-    "@civ-clone/core-wonder": "^0.1.5",
-    "@civ-clone/base-city-improvement-library": "^0.1.0",
-    "@civ-clone/base-city-improvement-university": "^0.1.0",
-    "@civ-clone/base-city-improvement-researchlab": "^0.1.0"
+    "@civ-clone/core-wonder": "^0.1.5"
   }
 }
