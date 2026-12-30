@@ -246,7 +246,7 @@ describe('personality', (): void => {
         [
           [-1, 0.5, 0, 0.5],
           [0, 1, 0, 1],
-          [1, 1.5, 8, 2],
+          [1, 2, 8, 2],
         ] as [number, number, number, number][]
       ).forEach(([place, care, strain, science]) => {
         [
