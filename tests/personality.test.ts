@@ -26,6 +26,10 @@ import MarchCaution from '@civ-clone/base-leader-personality/Rules/Player/MarchC
 import SeaAmbition from '@civ-clone/base-leader-personality/Rules/Player/SeaAmbition';
 import ScienceBias from '@civ-clone/base-leader-personality/Rules/Player/ScienceBias';
 import WantedAdvances from '@civ-clone/base-leader-personality/Rules/Player/WantedAdvances';
+import Criterion from '@civ-clone/core-rule/Criterion';
+import Effect from '@civ-clone/core-rule/Effect';
+import FoundsCities from '@civ-clone/base-unit-trait-founds-cities/FoundsCities';
+import UnitTraits from '@civ-clone/core-unit/Rules/UnitTraits';
 import { expect } from 'chai';
 import {
   AggressionScale,
@@ -265,5 +269,45 @@ describe('personality', (): void => {
 
       game.extension(personalities).unregister(personality);
     });
+  });
+
+  it('has a scholarly leader want Settlers as much more as it does Libraries (civ-clone/web-renderer#2361)', (): void => {
+    const player = playerFor(Leaders.SittingBull),
+      personality = game.extension(personalities).forPlayer(player);
+
+    class Founder extends Unit {}
+    class Fighter extends Unit {}
+
+    const founds = new UnitTraits(
+      new Criterion(
+        (UnitType: typeof Unit): boolean => (UnitType as unknown) === Founder
+      ),
+      new Effect(() => [new FoundsCities()])
+    );
+
+    game.rules.register(founds);
+
+    try {
+      (
+        [
+          [-1, 0.5, 1],
+          [0, 1, 1],
+          [1, 2, 2],
+        ] as [number, number, number][]
+      ).forEach(([place, science, settlers]) => {
+        personality.setPlace(LearningScale, place);
+
+        expect(product(game.rules, BuildWeight, player, Library)).equal(
+          science
+        );
+        expect(product(game.rules, BuildWeight, player, Founder)).equal(
+          settlers
+        );
+        expect(product(game.rules, BuildWeight, player, Fighter)).equal(1);
+      });
+    } finally {
+      game.rules.unregister(founds);
+      game.extension(personalities).unregister(personality);
+    }
   });
 });

@@ -11,6 +11,7 @@ const BuildWeight_1 = require("@civ-clone/base-leader-personality/Rules/Player/B
 const CityImprovement_1 = require("@civ-clone/core-city-improvement/CityImprovement");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
 const Expansion_1 = require("@civ-clone/base-leader-personality/Rules/Player/Expansion");
+const FoundsCities_1 = require("@civ-clone/base-unit-trait-founds-cities/FoundsCities");
 const HomeGuard_1 = require("@civ-clone/base-leader-personality/Rules/Player/HomeGuard");
 const LandCare_1 = require("@civ-clone/base-leader-personality/Rules/Player/LandCare");
 const Library_1 = require("@civ-clone/base-city-improvement-library/Library");
@@ -45,6 +46,9 @@ const isImprovement = (item) => Object.prototype.isPrototypeOf.call(CityImprovem
 const isMilitary = (item, ruleRegistry) => Object.prototype.isPrototypeOf.call(Unit_1.default, item) &&
     !(0, traits_1.hasTrait)(item, Terraforms_1.default, ruleRegistry) &&
     !(0, traits_1.hasTrait)(item, NonCombatant_1.default, ruleRegistry);
+// A unit that can found a city.
+const foundsCities = (item, ruleRegistry) => Object.prototype.isPrototypeOf.call(Unit_1.default, item) &&
+    (0, traits_1.hasTrait)(item, FoundsCities_1.default, ruleRegistry);
 const getRules = (ruleRegistry, traitRegistry = TraitRegistry_1.instance, personalityRegistry) => {
     const place = (0, byPlace_1.placeReader)(traitRegistry, undefined, personalityRegistry), 
     // Each of @LEADERS' attitudes read here, from where the leader stands on its scale: −1, 0 or 1 for the original's
@@ -70,6 +74,11 @@ const getRules = (ruleRegistry, traitRegistry = TraitRegistry_1.instance, person
         // Learning also shows in what cities build first: what makes science counts for twice as much to a scholarly leader,
         //  and half as much to one who cares little for it (civ-clone/web-renderer#2361).
         new BuildWeight_1.default(id('build-weight/learning'), new Effect_1.default((player, item) => forScience.includes(item) ? (0, byPlace_1.default)(learning(player), 0.5, 1, 2) : 1)),
+        // But not at the cost of its cities: a scholarly leader's Settlers count for as much more, so that a Library doesn't
+        //  come before the next city (civ-clone/web-renderer#2361).
+        new BuildWeight_1.default(id('build-weight/scholars-settle'), new Effect_1.default((player, item) => foundsCities(item, ruleRegistry)
+            ? (0, byPlace_1.default)(learning(player), 1, 1, 2)
+            : 1)),
         // War weariness (civ-clone/web-renderer#2361): a leader placed above the middle of its scale has fewer attackers out
         //  at once, at its end one for each eight cities. Only one given a place of its own: the original's weary leaders
         //  are its Militaristic ones, who mind no more than which government suits them.

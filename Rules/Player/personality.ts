@@ -24,6 +24,7 @@ import BuildWeight from '@civ-clone/base-leader-personality/Rules/Player/BuildWe
 import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
 import Effect from '@civ-clone/core-rule/Effect';
 import Expansion from '@civ-clone/base-leader-personality/Rules/Player/Expansion';
+import FoundsCities from '@civ-clone/base-unit-trait-founds-cities/FoundsCities';
 import HomeGuard from '@civ-clone/base-leader-personality/Rules/Player/HomeGuard';
 import LandCare from '@civ-clone/base-leader-personality/Rules/Player/LandCare';
 import { Library } from '@civ-clone/base-city-improvement-library/Library';
@@ -69,6 +70,11 @@ const isMilitary = (item: object, ruleRegistry: RuleRegistry): boolean =>
   Object.prototype.isPrototypeOf.call(Unit, item) &&
   !hasTrait(item as typeof Unit, Terraforms, ruleRegistry) &&
   !hasTrait(item as typeof Unit, NonCombatant, ruleRegistry);
+
+// A unit that can found a city.
+const foundsCities = (item: object, ruleRegistry: RuleRegistry): boolean =>
+  Object.prototype.isPrototypeOf.call(Unit, item) &&
+  hasTrait(item as typeof Unit, FoundsCities, ruleRegistry);
 
 export const getRules = (
   ruleRegistry: RuleRegistry,
@@ -120,6 +126,17 @@ export const getRules = (
       id('build-weight/learning'),
       new Effect((player: Player, item: object): number =>
         forScience.includes(item) ? between(learning(player), 0.5, 1, 2) : 1
+      )
+    ),
+
+    // But not at the cost of its cities: a scholarly leader's Settlers count for as much more, so that a Library doesn't
+    //  come before the next city (civ-clone/web-renderer#2361).
+    new BuildWeight(
+      id('build-weight/scholars-settle'),
+      new Effect((player: Player, item: object): number =>
+        foundsCities(item, ruleRegistry)
+          ? between(learning(player), 1, 1, 2)
+          : 1
       )
     ),
 
