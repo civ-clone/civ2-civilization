@@ -210,7 +210,7 @@ describe('personality', (): void => {
       );
     });
 
-    it('weighs improvements and Settlers by the building scale, and units that fight by militarism', (): void => {
+    it('weighs improvements and Settlers by the building scale, and units by the army one', (): void => {
       class Settlers extends Unit {}
       class Caravan extends Unit {}
 
@@ -239,7 +239,7 @@ describe('personality', (): void => {
             product(game.rules, BuildWeight, player, item)
           );
 
-      // Militaristic, so both follow that until building is set apart.
+      // Militaristic, so each follows that until it's set apart.
       expect(weights()).eql([2 / 3, 4 / 3, 1, 1]);
 
       personality.setPlace(BuildingScale, 1);
@@ -248,16 +248,20 @@ describe('personality', (): void => {
       personality.setPlace(BuildingScale, -1);
       expect(weights()).eql([0.5, 4 / 3, 0.5, 1]);
 
-      // An army place of its own sizes its army (`ArmySize`), not this.
       personality.setPlace(ArmyScale, -1);
-      expect(weights()).eql([0.5, 4 / 3, 0.5, 1]);
+      expect(weights()).eql([0.5, 0.5, 0.5, 1]);
+
+      personality.setPlace(ArmyScale, 1);
+      expect(weights()).eql([0.5, 2, 0.5, 1]);
 
       // Between the steps, too.
       personality.setPlace(BuildingScale, 0.5);
-      expect(weights()).eql([1.5, 4 / 3, 1.5, 1]);
+      personality.setPlace(ArmyScale, -0.5);
+      expect(weights()).eql([1.5, 0.75, 1.5, 1]);
 
       personality.setPlace(BuildingScale, 0);
-      expect(weights()).eql([1, 4 / 3, 1, 1]);
+      personality.setPlace(ArmyScale, 0);
+      expect(weights()).eql([1, 1, 1, 1]);
 
       game.extension(personalities).unregister(personality);
       game.rules.unregister(worksAndFounds, trades);
@@ -282,8 +286,27 @@ describe('personality', (): void => {
       personality.setPlace(ArmyScale, -1);
       personality.setPlace(BoldnessScale, -1);
 
+      // The army it says, whether there's a weaker rival or none.
       expect(product(game.rules, ArmySize, player, null)).equal(0.5);
+      expect(product(game.rules, ArmySize, player, genghis)).equal(0.5);
       expect(product(game.rules, AttackConfidence, player, genghis)).equal(0.9);
+
+      personality.setPlace(ArmyScale, 1);
+
+      expect(product(game.rules, ArmySize, player, null)).equal(2);
+      expect(product(game.rules, ArmySize, player, genghis)).equal(2);
+
+      [
+        [-0.5, 0.75],
+        [0, 1],
+        [0.5, 1.5],
+      ].forEach(([place, size]) => {
+        personality.setPlace(ArmyScale, place);
+        expect(product(game.rules, ArmySize, player, null)).equal(size);
+        expect(product(game.rules, ArmySize, player, genghis)).equal(size);
+      });
+
+      personality.setPlace(ArmyScale, 1);
 
       // Pollution goes by a place of its own alone, once a player has one.
       expect(product(game.rules, PollutionConcern, player)).equal(
