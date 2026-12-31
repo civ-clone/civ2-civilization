@@ -134,7 +134,8 @@ const getRules = (ruleRegistry, traitRegistry = TraitRegistry_1.instance, person
         //  its land, once explored, still has room. Not the original's.
         new SeaAmbition_1.default(id('sea-ambition'), new Effect_1.default((player) => (0, byPlace_1.default)(seafaring(player), 0.5, 1, 1.5))),
         // Production weighs improvements up and units down for a civilized leader, and the other way for a militaristic
-        //  one (`city_production.cpp` 756–760, 1119–1124, 1220–1284).
+        //  one (`city_production.cpp` 756–760, 1119–1124, 1220–1284). A leader with a place of its own on building or its
+        //  army goes by that instead: see `improving`, `founding` and `fighting`.
         new BuildWeight_1.default(id('build-weight'), new Effect_1.default((player, item) => isImprovement(item)
             ? improving(player)
             : isMilitary(item, ruleRegistry)

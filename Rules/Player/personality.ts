@@ -247,7 +247,8 @@ export const getRules = (
     ),
 
     // Production weighs improvements up and units down for a civilized leader, and the other way for a militaristic
-    //  one (`city_production.cpp` 756–760, 1119–1124, 1220–1284).
+    //  one (`city_production.cpp` 756–760, 1119–1124, 1220–1284). A leader with a place of its own on building or its
+    //  army goes by that instead: see `improving`, `founding` and `fighting`.
     new BuildWeight(
       id('build-weight'),
       new Effect((player: Player, item: object): number =>

@@ -29,6 +29,7 @@ import WantedAdvances from '@civ-clone/base-leader-personality/Rules/Player/Want
 import Criterion from '@civ-clone/core-rule/Criterion';
 import Effect from '@civ-clone/core-rule/Effect';
 import Terraforms from '@civ-clone/base-unit-trait-terraforms/Terraforms';
+import NonCombatant from '@civ-clone/base-unit-trait-non-combatant/NonCombatant';
 import FoundsCities from '@civ-clone/base-unit-trait-founds-cities/FoundsCities';
 import UnitTraits from '@civ-clone/core-unit/Rules/UnitTraits';
 import { expect } from 'chai';
@@ -211,6 +212,7 @@ describe('personality', (): void => {
 
     it('weighs improvements and Settlers by the building scale, and units by the army one', (): void => {
       class Settlers extends Unit {}
+      class Caravan extends Unit {}
 
       // They work the land too, so they're no military unit.
       const worksAndFounds = new UnitTraits(
@@ -220,36 +222,49 @@ describe('personality', (): void => {
         new Effect(() => [new FoundsCities(), new Terraforms()])
       );
 
-      game.rules.register(worksAndFounds);
+      // Not for fighting, so neither place weighs it.
+      const trades = new UnitTraits(
+        new Criterion(
+          (UnitType: typeof Unit): boolean => (UnitType as unknown) === Caravan
+        ),
+        new Effect(() => [new NonCombatant()])
+      );
+
+      game.rules.register(worksAndFounds, trades);
 
       const player = playerFor(Leaders.GenghisKhan),
         personality = game.extension(personalities).forPlayer(player),
         weights = (): number[] =>
-          [Temple, Legion, Settlers].map((item) =>
+          [Temple, Legion, Settlers, Caravan].map((item) =>
             product(game.rules, BuildWeight, player, item)
           );
 
       // Militaristic, so each follows that until it's set apart.
-      expect(weights()).eql([2 / 3, 4 / 3, 1]);
+      expect(weights()).eql([2 / 3, 4 / 3, 1, 1]);
 
       personality.setPlace(BuildingScale, 1);
-      expect(weights()).eql([2, 4 / 3, 2]);
+      expect(weights()).eql([2, 4 / 3, 2, 1]);
 
       personality.setPlace(BuildingScale, -1);
-      expect(weights()).eql([0.5, 4 / 3, 0.5]);
+      expect(weights()).eql([0.5, 4 / 3, 0.5, 1]);
 
       personality.setPlace(ArmyScale, -1);
-      expect(weights()).eql([0.5, 0.5, 0.5]);
+      expect(weights()).eql([0.5, 0.5, 0.5, 1]);
 
       personality.setPlace(ArmyScale, 1);
-      expect(weights()).eql([0.5, 2, 0.5]);
+      expect(weights()).eql([0.5, 2, 0.5, 1]);
+
+      // Between the steps, too.
+      personality.setPlace(BuildingScale, 0.5);
+      personality.setPlace(ArmyScale, -0.5);
+      expect(weights()).eql([1.5, 0.75, 1.5, 1]);
 
       personality.setPlace(BuildingScale, 0);
       personality.setPlace(ArmyScale, 0);
-      expect(weights()).eql([1, 1, 1]);
+      expect(weights()).eql([1, 1, 1, 1]);
 
       game.extension(personalities).unregister(personality);
-      game.rules.unregister(worksAndFounds);
+      game.rules.unregister(worksAndFounds, trades);
     });
 
     it('moves one behaviour alone by a place on its own scale', (): void => {
