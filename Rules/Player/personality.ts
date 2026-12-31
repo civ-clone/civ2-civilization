@@ -91,8 +91,9 @@ export const getRules = (
     //  it (base-leader-personality's `Scales`): the original's leaders, and a player moved only on the three, get
     //  the same numbers as before, to the last bit.
     learning = (player: Player): number => place(player, LearningScale),
-    // How much improvements weigh in what its cities build. A place of its own leans further, and leaves units that fight
-    //  to its militarism, so that a builder's improvements don't come at its army's expense (civ-clone/web-renderer#2361).
+    // How much improvements weigh in what its cities build. Units go by the army's scale instead, so that the two can be
+    //  set apart (civ-clone/web-renderer#2361): both follow militarism until they are. A place of its own leans further,
+    //  as nothing else then does for it.
     improving = (player: Player): number => {
       const own = ownPlace(player, BuildingScale, personalityRegistry);
 
@@ -114,6 +115,14 @@ export const getRules = (
     boldness = (player: Player): number => place(player, BoldnessScale),
     // The army's scale runs the other way from civilize; `0 -` so that the middle is 0, not −0.
     peaceable = (player: Player): number => 0 - place(player, ArmyScale),
+    // How much units that fight weigh in what its cities build: as far again, too, for a place of its own.
+    fighting = (player: Player): number => {
+      const own = ownPlace(player, ArmyScale, personalityRegistry);
+
+      return own === null
+        ? (3 - peaceable(player)) / 3
+        : between(own, 0.5, 1, 2);
+    },
     // Pollution goes by two scales at once, which one place can't stand for exactly: a player's own, or `null`.
     stewardship = (player: Player): number | null =>
       ownPlace(player, StewardshipScale, personalityRegistry),
@@ -238,29 +247,36 @@ export const getRules = (
     ),
 
     // Production weighs improvements up and units down for a civilized leader, and the other way for a militaristic
-    //  one (`city_production.cpp` 756–760, 1119–1124, 1220–1284). A leader with a place of its own on building weighs
-    //  improvements by that instead, and Settlers with them: see `improving` and `founding`.
+    //  one (`city_production.cpp` 756–760, 1119–1124, 1220–1284). A leader with a place of its own on building or its
+    //  army goes by that instead: see `improving`, `founding` and `fighting`.
     new BuildWeight(
       id('build-weight'),
       new Effect((player: Player, item: object): number =>
         isImprovement(item)
           ? improving(player)
           : isMilitary(item, ruleRegistry)
-          ? (3 - civilize(player)) / 3
+          ? fighting(player)
           : foundsCities(item, ruleRegistry)
           ? founding(player)
           : 1
       )
     ),
     // A militaristic leader keeps twice the attackers while it has a weaker rival in reach, a civilized one half as
-    //  many while it has none.
+    //  many while it has none. One with a place of its own keeps the army that says, half to twice as many, rival or
+    //  none.
     new ArmySize(
       id('army-size'),
-      new Effect((player: Player, rival: Player | null): number =>
-        rival === null
+      new Effect((player: Player, rival: Player | null): number => {
+        const own = ownPlace(player, ArmyScale, personalityRegistry);
+
+        if (own !== null) {
+          return between(own, 0.5, 1, 2);
+        }
+
+        return rival === null
           ? between(peaceable(player), 1, 1, 0.5)
-          : between(peaceable(player), 2, 1, 1)
-      )
+          : between(peaceable(player), 2, 1, 1);
+      })
     ),
 
     // attack: an aggressive leader inclines to war, a friendly one to peace (`diplomacy.cpp` 409, 2282, 5540).
