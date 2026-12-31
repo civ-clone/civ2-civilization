@@ -58,7 +58,20 @@ const getRules = (ruleRegistry, traitRegistry = TraitRegistry_1.instance, person
     // Each behaviour goes by a scale of its own, which follows one of those three until a player is given a place on
     //  it (base-leader-personality's `Scales`): the original's leaders, and a player moved only on the three, get
     //  the same numbers as before, to the last bit.
-    learning = (player) => place(player, Scales_1.LearningScale), building = (player) => place(player, Scales_1.BuildingScale), 
+    learning = (player) => place(player, Scales_1.LearningScale), 
+    // How much improvements weigh in what its cities build. A place of its own leans further, and leaves units that fight
+    //  to its militarism, so that a builder's improvements don't come at its army's expense (civ-clone/web-renderer#2361).
+    improving = (player) => {
+        const own = (0, playerPlace_1.ownPlace)(player, Scales_1.BuildingScale, personalityRegistry);
+        return own === null
+            ? (place(player, Scales_1.BuildingScale) + 3) / 3
+            : (0, byPlace_1.default)(own, 0.5, 1, 2);
+    }, 
+    // Settlers count for as much more or less as improvements do, for a leader with a place of its own: otherwise a
+    //  builder's come after its improvements, and it ends with fewer cities to build them in (civ-clone/web-renderer#2361).
+    founding = (player) => (0, playerPlace_1.ownPlace)(player, Scales_1.BuildingScale, personalityRegistry) === null
+        ? 1
+        : improving(player), 
     // War weariness runs the other way from what its rule asks, how much a leader tolerates; `0 -` as below.
     tolerance = (player) => 0 - place(player, Scales_1.WarWearinessScale), settling = (player) => place(player, Scales_1.SettlingScale), seafaring = (player) => place(player, Scales_1.SeafaringScale), boldness = (player) => place(player, Scales_1.BoldnessScale), 
     // The army's scale runs the other way from civilize; `0 -` so that the middle is 0, not −0.
@@ -113,12 +126,15 @@ const getRules = (ruleRegistry, traitRegistry = TraitRegistry_1.instance, person
         //  its land, once explored, still has room. Not the original's.
         new SeaAmbition_1.default(id('sea-ambition'), new Effect_1.default((player) => (0, byPlace_1.default)(seafaring(player), 0.5, 1, 1.5))),
         // Production weighs improvements up and units down for a civilized leader, and the other way for a militaristic
-        //  one (`city_production.cpp` 756–760, 1119–1124, 1220–1284).
+        //  one (`city_production.cpp` 756–760, 1119–1124, 1220–1284). A leader with a place of its own on building weighs
+        //  improvements by that instead, and Settlers with them: see `improving` and `founding`.
         new BuildWeight_1.default(id('build-weight'), new Effect_1.default((player, item) => isImprovement(item)
-            ? (building(player) + 3) / 3
+            ? improving(player)
             : isMilitary(item, ruleRegistry)
-                ? (3 - building(player)) / 3
-                : 1)),
+                ? (3 - civilize(player)) / 3
+                : foundsCities(item, ruleRegistry)
+                    ? founding(player)
+                    : 1)),
         // A militaristic leader keeps twice the attackers while it has a weaker rival in reach, a civilized one half as
         //  many while it has none.
         new ArmySize_1.default(id('army-size'), new Effect_1.default((player, rival) => rival === null

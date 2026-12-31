@@ -91,7 +91,21 @@ export const getRules = (
     //  it (base-leader-personality's `Scales`): the original's leaders, and a player moved only on the three, get
     //  the same numbers as before, to the last bit.
     learning = (player: Player): number => place(player, LearningScale),
-    building = (player: Player): number => place(player, BuildingScale),
+    // How much improvements weigh in what its cities build. A place of its own leans further, and leaves units that fight
+    //  to its militarism, so that a builder's improvements don't come at its army's expense (civ-clone/web-renderer#2361).
+    improving = (player: Player): number => {
+      const own = ownPlace(player, BuildingScale, personalityRegistry);
+
+      return own === null
+        ? (place(player, BuildingScale) + 3) / 3
+        : between(own, 0.5, 1, 2);
+    },
+    // Settlers count for as much more or less as improvements do, for a leader with a place of its own: otherwise a
+    //  builder's come after its improvements, and it ends with fewer cities to build them in (civ-clone/web-renderer#2361).
+    founding = (player: Player): number =>
+      ownPlace(player, BuildingScale, personalityRegistry) === null
+        ? 1
+        : improving(player),
     // War weariness runs the other way from what its rule asks, how much a leader tolerates; `0 -` as below.
     tolerance = (player: Player): number =>
       0 - place(player, WarWearinessScale),
@@ -224,14 +238,17 @@ export const getRules = (
     ),
 
     // Production weighs improvements up and units down for a civilized leader, and the other way for a militaristic
-    //  one (`city_production.cpp` 756–760, 1119–1124, 1220–1284).
+    //  one (`city_production.cpp` 756–760, 1119–1124, 1220–1284). A leader with a place of its own on building weighs
+    //  improvements by that instead, and Settlers with them: see `improving` and `founding`.
     new BuildWeight(
       id('build-weight'),
       new Effect((player: Player, item: object): number =>
         isImprovement(item)
-          ? (building(player) + 3) / 3
+          ? improving(player)
           : isMilitary(item, ruleRegistry)
-          ? (3 - building(player)) / 3
+          ? (3 - civilize(player)) / 3
+          : foundsCities(item, ruleRegistry)
+          ? founding(player)
           : 1
       )
     ),
