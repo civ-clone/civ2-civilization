@@ -296,6 +296,18 @@ describe('personality', (): void => {
       expect(product(game.rules, ArmySize, player, null)).equal(2);
       expect(product(game.rules, ArmySize, player, genghis)).equal(2);
 
+      [
+        [-0.5, 0.75],
+        [0, 1],
+        [0.5, 1.5],
+      ].forEach(([place, size]) => {
+        personality.setPlace(ArmyScale, place);
+        expect(product(game.rules, ArmySize, player, null)).equal(size);
+        expect(product(game.rules, ArmySize, player, genghis)).equal(size);
+      });
+
+      personality.setPlace(ArmyScale, 1);
+
       // Pollution goes by a place of its own alone, once a player has one.
       expect(product(game.rules, PollutionConcern, player)).equal(
         product(game.rules, PollutionConcern, genghis)
