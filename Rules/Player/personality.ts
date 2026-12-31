@@ -262,14 +262,21 @@ export const getRules = (
       )
     ),
     // A militaristic leader keeps twice the attackers while it has a weaker rival in reach, a civilized one half as
-    //  many while it has none.
+    //  many while it has none. One with a place of its own keeps the army that says, half to twice as many, rival or
+    //  none.
     new ArmySize(
       id('army-size'),
-      new Effect((player: Player, rival: Player | null): number =>
-        rival === null
+      new Effect((player: Player, rival: Player | null): number => {
+        const own = ownPlace(player, ArmyScale, personalityRegistry);
+
+        if (own !== null) {
+          return between(own, 0.5, 1, 2);
+        }
+
+        return rival === null
           ? between(peaceable(player), 1, 1, 0.5)
-          : between(peaceable(player), 2, 1, 1)
-      )
+          : between(peaceable(player), 2, 1, 1);
+      })
     ),
 
     // attack: an aggressive leader inclines to war, a friendly one to peace (`diplomacy.cpp` 409, 2282, 5540).

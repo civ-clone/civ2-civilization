@@ -286,8 +286,15 @@ describe('personality', (): void => {
       personality.setPlace(ArmyScale, -1);
       personality.setPlace(BoldnessScale, -1);
 
+      // The army it says, whether there's a weaker rival or none.
       expect(product(game.rules, ArmySize, player, null)).equal(0.5);
+      expect(product(game.rules, ArmySize, player, genghis)).equal(0.5);
       expect(product(game.rules, AttackConfidence, player, genghis)).equal(0.9);
+
+      personality.setPlace(ArmyScale, 1);
+
+      expect(product(game.rules, ArmySize, player, null)).equal(2);
+      expect(product(game.rules, ArmySize, player, genghis)).equal(2);
 
       // Pollution goes by a place of its own alone, once a player has one.
       expect(product(game.rules, PollutionConcern, player)).equal(

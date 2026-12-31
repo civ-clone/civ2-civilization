@@ -144,10 +144,17 @@ const getRules = (ruleRegistry, traitRegistry = TraitRegistry_1.instance, person
                     ? founding(player)
                     : 1)),
         // A militaristic leader keeps twice the attackers while it has a weaker rival in reach, a civilized one half as
-        //  many while it has none.
-        new ArmySize_1.default(id('army-size'), new Effect_1.default((player, rival) => rival === null
-            ? (0, byPlace_1.default)(peaceable(player), 1, 1, 0.5)
-            : (0, byPlace_1.default)(peaceable(player), 2, 1, 1))),
+        //  many while it has none. One with a place of its own keeps the army that says, half to twice as many, rival or
+        //  none.
+        new ArmySize_1.default(id('army-size'), new Effect_1.default((player, rival) => {
+            const own = (0, playerPlace_1.ownPlace)(player, Scales_1.ArmyScale, personalityRegistry);
+            if (own !== null) {
+                return (0, byPlace_1.default)(own, 0.5, 1, 2);
+            }
+            return rival === null
+                ? (0, byPlace_1.default)(peaceable(player), 1, 1, 0.5)
+                : (0, byPlace_1.default)(peaceable(player), 2, 1, 1);
+        })),
         // attack: an aggressive leader inclines to war, a friendly one to peace (`diplomacy.cpp` 409, 2282, 5540).
         new AttackConfidence_1.default(id('attack-confidence'), new Effect_1.default((player) => (0, byPlace_1.default)(boldness(player), 0.9, 1, 1.25))),
         // Pollution: a civilized or friendly leader cleans it up more readily. A player with a place of their own on
