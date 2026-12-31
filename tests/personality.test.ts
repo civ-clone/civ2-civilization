@@ -209,31 +209,44 @@ describe('personality', (): void => {
       );
     });
 
-    it('weighs improvements by the building scale and units by the army one', (): void => {
+    it('weighs improvements and Settlers by the building scale, and units by the army one', (): void => {
+      class Settlers extends Unit {}
+
+      // They work the land too, so they're no military unit.
+      const worksAndFounds = new UnitTraits(
+        new Criterion(
+          (UnitType: typeof Unit): boolean => (UnitType as unknown) === Settlers
+        ),
+        new Effect(() => [new FoundsCities(), new Terraforms()])
+      );
+
+      game.rules.register(worksAndFounds);
+
       const player = playerFor(Leaders.GenghisKhan),
         personality = game.extension(personalities).forPlayer(player),
         weights = (): number[] =>
-          [Temple, Legion].map((item) =>
+          [Temple, Legion, Settlers].map((item) =>
             product(game.rules, BuildWeight, player, item)
           );
 
       // Militaristic, so each follows that until it's set apart.
-      expect(weights()).eql([2 / 3, 4 / 3]);
+      expect(weights()).eql([2 / 3, 4 / 3, 1]);
 
       personality.setPlace(BuildingScale, 1);
-      expect(weights()).eql([2, 4 / 3]);
+      expect(weights()).eql([2, 4 / 3, 2]);
 
       personality.setPlace(BuildingScale, -1);
-      expect(weights()).eql([0.5, 4 / 3]);
+      expect(weights()).eql([0.5, 4 / 3, 0.5]);
 
       personality.setPlace(ArmyScale, -1);
-      expect(weights()).eql([0.5, 2 / 3]);
+      expect(weights()).eql([0.5, 2 / 3, 0.5]);
 
       personality.setPlace(BuildingScale, 0);
       personality.setPlace(ArmyScale, 0);
-      expect(weights()).eql([1, 1]);
+      expect(weights()).eql([1, 1, 1]);
 
       game.extension(personalities).unregister(personality);
+      game.rules.unregister(worksAndFounds);
     });
 
     it('moves one behaviour alone by a place on its own scale', (): void => {

@@ -101,6 +101,12 @@ export const getRules = (
         ? (place(player, BuildingScale) + 3) / 3
         : between(own, 0.5, 1, 2);
     },
+    // Settlers count for as much more or less as improvements do, for a leader with a place of its own: otherwise a
+    //  builder's come after its improvements, and it ends with fewer cities to build them in (civ-clone/web-renderer#2361).
+    founding = (player: Player): number =>
+      ownPlace(player, BuildingScale, personalityRegistry) === null
+        ? 1
+        : improving(player),
     // War weariness runs the other way from what its rule asks, how much a leader tolerates; `0 -` as below.
     tolerance = (player: Player): number =>
       0 - place(player, WarWearinessScale),
@@ -241,6 +247,8 @@ export const getRules = (
           ? improving(player)
           : isMilitary(item, ruleRegistry)
           ? (3 - peaceable(player)) / 3
+          : foundsCities(item, ruleRegistry)
+          ? founding(player)
           : 1
       )
     ),

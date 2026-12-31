@@ -68,6 +68,11 @@ const getRules = (ruleRegistry, traitRegistry = TraitRegistry_1.instance, person
             ? (place(player, Scales_1.BuildingScale) + 3) / 3
             : (0, byPlace_1.default)(own, 0.5, 1, 2);
     }, 
+    // Settlers count for as much more or less as improvements do, for a leader with a place of its own: otherwise a
+    //  builder's come after its improvements, and it ends with fewer cities to build them in (civ-clone/web-renderer#2361).
+    founding = (player) => (0, playerPlace_1.ownPlace)(player, Scales_1.BuildingScale, personalityRegistry) === null
+        ? 1
+        : improving(player), 
     // War weariness runs the other way from what its rule asks, how much a leader tolerates; `0 -` as below.
     tolerance = (player) => 0 - place(player, Scales_1.WarWearinessScale), settling = (player) => place(player, Scales_1.SettlingScale), seafaring = (player) => place(player, Scales_1.SeafaringScale), boldness = (player) => place(player, Scales_1.BoldnessScale), 
     // The army's scale runs the other way from civilize; `0 -` so that the middle is 0, not −0.
@@ -127,7 +132,9 @@ const getRules = (ruleRegistry, traitRegistry = TraitRegistry_1.instance, person
             ? improving(player)
             : isMilitary(item, ruleRegistry)
                 ? (3 - peaceable(player)) / 3
-                : 1)),
+                : foundsCities(item, ruleRegistry)
+                    ? founding(player)
+                    : 1)),
         // A militaristic leader keeps twice the attackers while it has a weaker rival in reach, a civilized one half as
         //  many while it has none.
         new ArmySize_1.default(id('army-size'), new Effect_1.default((player, rival) => rival === null
