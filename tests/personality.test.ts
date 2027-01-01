@@ -19,6 +19,10 @@ import { Game } from '@civ-clone/core-game';
 import Leader from '@civ-clone/core-civilization/Leader';
 import MilitaryUnhappinessTolerance from '@civ-clone/base-leader-personality/Rules/Player/MilitaryUnhappinessTolerance';
 import OverseasReach from '@civ-clone/base-leader-personality/Rules/Player/OverseasReach';
+import AdvanceGrade from '@civ-clone/base-leader-personality/Rules/Player/AdvanceGrade';
+import { MapMaking } from '@civ-clone/base-science-advance-mapmaking/MapMaking';
+import { Alphabet } from '@civ-clone/base-science-advance-alphabet/Alphabet';
+import Advance from '@civ-clone/core-science/Advance';
 import OverseasRoom from '@civ-clone/base-leader-personality/Rules/Player/OverseasRoom';
 import OverseasSettlers from '@civ-clone/base-leader-personality/Rules/Player/OverseasSettlers';
 import Player from '@civ-clone/core-player/Player';
@@ -227,6 +231,27 @@ describe('personality', (): void => {
 
       personality.setPlace(SeafaringScale, -1);
       expect(room()).equal(0);
+    });
+
+    it('researches what ships need first only for a place of its own on seafaring', (): void => {
+      class Bronze extends Advance {}
+
+      const player = playerFor(Leaders.GenghisKhan),
+        personality = game.extension(personalities).forPlayer(player),
+        grades = (): number[][] =>
+          [Alphabet, MapMaking, Bronze].map((AdvanceType) =>
+            game.rules.process(AdvanceGrade, player, AdvanceType)
+          );
+
+      // No grade at all, so its choice is as random as anyone's.
+      personality.setPlace(DevelopmentScale, 1);
+      expect(grades()).eql([[], [], []]);
+
+      personality.setPlace(SeafaringScale, 0.5);
+      expect(grades()).eql([[2], [2], []]);
+
+      personality.setPlace(SeafaringScale, -1);
+      expect(grades()).eql([[], [], []]);
     });
 
     it('weighs improvements and Settlers by the building scale, and units by the army one', (): void => {
