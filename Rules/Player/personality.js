@@ -9,6 +9,7 @@ const ArmySize_1 = require("@civ-clone/base-leader-personality/Rules/Player/Army
 const AttackConfidence_1 = require("@civ-clone/base-leader-personality/Rules/Player/AttackConfidence");
 const BuildWeight_1 = require("@civ-clone/base-leader-personality/Rules/Player/BuildWeight");
 const CityImprovement_1 = require("@civ-clone/core-city-improvement/CityImprovement");
+const Criterion_1 = require("@civ-clone/core-rule/Criterion");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
 const Expansion_1 = require("@civ-clone/base-leader-personality/Rules/Player/Expansion");
 const FoundsCities_1 = require("@civ-clone/base-unit-trait-founds-cities/FoundsCities");
@@ -19,7 +20,14 @@ const MarchCaution_1 = require("@civ-clone/base-leader-personality/Rules/Player/
 const MilitaryUnhappinessTolerance_1 = require("@civ-clone/base-leader-personality/Rules/Player/MilitaryUnhappinessTolerance");
 const NonCombatant_1 = require("@civ-clone/base-unit-trait-non-combatant/NonCombatant");
 const OverseasReach_1 = require("@civ-clone/base-leader-personality/Rules/Player/OverseasReach");
+const OverseasRoom_1 = require("@civ-clone/base-leader-personality/Rules/Player/OverseasRoom");
 const OverseasSettlers_1 = require("@civ-clone/base-leader-personality/Rules/Player/OverseasSettlers");
+const AdvanceGrade_1 = require("@civ-clone/base-leader-personality/Rules/Player/AdvanceGrade");
+const Alphabet_1 = require("@civ-clone/base-science-advance-alphabet/Alphabet");
+const MapMaking_1 = require("@civ-clone/base-science-advance-mapmaking/MapMaking");
+const Navigation_1 = require("@civ-clone/base-science-advance-navigation/Navigation");
+const Pottery_1 = require("@civ-clone/base-science-advance-pottery/Pottery");
+const Seafaring_1 = require("@civ-clone/base-science-advance-seafaring/Seafaring");
 const PollutionConcern_1 = require("@civ-clone/base-leader-personality/Rules/Player/PollutionConcern");
 const SeaAmbition_1 = require("@civ-clone/base-leader-personality/Rules/Player/SeaAmbition");
 const ScienceBias_1 = require("@civ-clone/base-leader-personality/Rules/Player/ScienceBias");
@@ -49,6 +57,14 @@ const isMilitary = (item, ruleRegistry) => Object.prototype.isPrototypeOf.call(U
 // A unit that can found a city.
 const foundsCities = (item, ruleRegistry) => Object.prototype.isPrototypeOf.call(Unit_1.default, item) &&
     (0, traits_1.hasTrait)(item, FoundsCities_1.default, ruleRegistry);
+// The advances that lead to ships: the Trireme, what comes before it, and ships that can leave the coast.
+const forShips = [
+    Alphabet_1.Alphabet,
+    MapMaking_1.MapMaking,
+    Pottery_1.Pottery,
+    Seafaring_1.Seafaring,
+    Navigation_1.Navigation,
+];
 const getRules = (ruleRegistry, traitRegistry = TraitRegistry_1.instance, personalityRegistry) => {
     const place = (0, byPlace_1.placeReader)(traitRegistry, undefined, personalityRegistry), 
     // Each of @LEADERS' attitudes read here, from where the leader stands on its scale: −1, 0 or 1 for the original's
@@ -126,6 +142,21 @@ const getRules = (ruleRegistry, traitRegistry = TraitRegistry_1.instance, person
         new Expansion_1.default(id('expansion/expand'), new Effect_1.default((player) => (0, byPlace_1.default)(settling(player), 1 / 3, 1, 5 / 3))),
         new Expansion_1.default(id('expansion/civilize'), new Effect_1.default((player) => 6 / (6 - civilize(player)))),
         new OverseasSettlers_1.default(id('overseas-settlers'), new Effect_1.default((player) => (0, byPlace_1.default)(seafaring(player), 0, 0, 0.5))),
+        // One given a place of its own on Seafaring sends them while there's still room at home, as home seldom fills up in a
+        //  whole game (civ-clone/web-renderer#2361). The original leaders wait, as before.
+        new OverseasRoom_1.default(id('overseas-room'), new Effect_1.default((player) => {
+            var _a;
+            return (0, byPlace_1.default)((_a = (0, playerPlace_1.ownPlace)(player, Scales_1.SeafaringScale, personalityRegistry)) !== null && _a !== void 0 ? _a : 0, 0, 0, 100);
+        })),
+        // It also researches what ships need before anything else, mostly: how sure it is goes by its place. Left to chance,
+        //  one could still have no ships by turn 200. When the draw for it fails (about 3 times in 10 at 0.2, 1 in 16 at 1),
+        //  the first advance on offer is taken, as no other has a grade. Nobody else's choice has any, so theirs stays as
+        //  random as before.
+        new AdvanceGrade_1.default(id('seafaring-advances'), new Criterion_1.default((player, AdvanceType) => {
+            var _a;
+            return ((_a = (0, playerPlace_1.ownPlace)(player, Scales_1.SeafaringScale, personalityRegistry)) !== null && _a !== void 0 ? _a : 0) > 0 &&
+                forShips.includes(AdvanceType);
+        }), new Effect_1.default((player) => seafaring(player) * 4)),
         // And once home is full, a leader who stays ashore settles overseas from only a quarter of its cities
         //  (civ-clone/web-renderer#2361); everyone else's go from them all.
         new OverseasReach_1.default(id('overseas-reach'), new Effect_1.default((player) => (0, byPlace_1.default)(seafaring(player), 0.25, 1, 1))),

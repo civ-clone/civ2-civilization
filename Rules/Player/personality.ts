@@ -22,6 +22,7 @@ import ArmySize from '@civ-clone/base-leader-personality/Rules/Player/ArmySize';
 import AttackConfidence from '@civ-clone/base-leader-personality/Rules/Player/AttackConfidence';
 import BuildWeight from '@civ-clone/base-leader-personality/Rules/Player/BuildWeight';
 import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
+import Criterion from '@civ-clone/core-rule/Criterion';
 import Effect from '@civ-clone/core-rule/Effect';
 import Expansion from '@civ-clone/base-leader-personality/Rules/Player/Expansion';
 import FoundsCities from '@civ-clone/base-unit-trait-founds-cities/FoundsCities';
@@ -32,8 +33,16 @@ import MarchCaution from '@civ-clone/base-leader-personality/Rules/Player/MarchC
 import MilitaryUnhappinessTolerance from '@civ-clone/base-leader-personality/Rules/Player/MilitaryUnhappinessTolerance';
 import NonCombatant from '@civ-clone/base-unit-trait-non-combatant/NonCombatant';
 import OverseasReach from '@civ-clone/base-leader-personality/Rules/Player/OverseasReach';
+import OverseasRoom from '@civ-clone/base-leader-personality/Rules/Player/OverseasRoom';
 import OverseasSettlers from '@civ-clone/base-leader-personality/Rules/Player/OverseasSettlers';
 import Player from '@civ-clone/core-player/Player';
+import Advance from '@civ-clone/core-science/Advance';
+import AdvanceGrade from '@civ-clone/base-leader-personality/Rules/Player/AdvanceGrade';
+import { Alphabet } from '@civ-clone/base-science-advance-alphabet/Alphabet';
+import { MapMaking } from '@civ-clone/base-science-advance-mapmaking/MapMaking';
+import { Navigation } from '@civ-clone/base-science-advance-navigation/Navigation';
+import { Pottery } from '@civ-clone/base-science-advance-pottery/Pottery';
+import { Seafaring } from '@civ-clone/base-science-advance-seafaring/Seafaring';
 import PollutionConcern from '@civ-clone/base-leader-personality/Rules/Player/PollutionConcern';
 import Rule from '@civ-clone/core-rule/Rule';
 import SeaAmbition from '@civ-clone/base-leader-personality/Rules/Player/SeaAmbition';
@@ -75,6 +84,15 @@ const isMilitary = (item: object, ruleRegistry: RuleRegistry): boolean =>
 const foundsCities = (item: object, ruleRegistry: RuleRegistry): boolean =>
   Object.prototype.isPrototypeOf.call(Unit, item) &&
   hasTrait(item as typeof Unit, FoundsCities, ruleRegistry);
+
+// The advances that lead to ships: the Trireme, what comes before it, and ships that can leave the coast.
+const forShips: (typeof Advance)[] = [
+  Alphabet,
+  MapMaking,
+  Pottery,
+  Seafaring,
+  Navigation,
+];
 
 export const getRules = (
   ruleRegistry: RuleRegistry,
@@ -226,6 +244,32 @@ export const getRules = (
       new Effect((player: Player): number =>
         between(seafaring(player), 0, 0, 0.5)
       )
+    ),
+    // One given a place of its own on Seafaring sends them while there's still room at home, as home seldom fills up in a
+    //  whole game (civ-clone/web-renderer#2361). The original leaders wait, as before.
+    new OverseasRoom(
+      id('overseas-room'),
+      new Effect((player: Player): number =>
+        between(
+          ownPlace(player, SeafaringScale, personalityRegistry) ?? 0,
+          0,
+          0,
+          100
+        )
+      )
+    ),
+    // It also researches what ships need before anything else, mostly: how sure it is goes by its place. Left to chance,
+    //  one could still have no ships by turn 200. When the draw for it fails (about 3 times in 10 at 0.2, 1 in 16 at 1),
+    //  the first advance on offer is taken, as no other has a grade. Nobody else's choice has any, so theirs stays as
+    //  random as before.
+    new AdvanceGrade(
+      id('seafaring-advances'),
+      new Criterion(
+        (player: Player, AdvanceType: typeof Advance): boolean =>
+          (ownPlace(player, SeafaringScale, personalityRegistry) ?? 0) > 0 &&
+          forShips.includes(AdvanceType)
+      ),
+      new Effect((player: Player): number => seafaring(player) * 4)
     ),
     // And once home is full, a leader who stays ashore settles overseas from only a quarter of its cities
     //  (civ-clone/web-renderer#2361); everyone else's go from them all.

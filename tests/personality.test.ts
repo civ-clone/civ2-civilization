@@ -6,6 +6,7 @@ import {
   BoldnessScale,
   BuildingScale,
   LearningScale,
+  SeafaringScale,
   StewardshipScale,
   WarWearinessScale,
 } from '@civ-clone/base-leader-personality/Scales';
@@ -18,6 +19,14 @@ import { Game } from '@civ-clone/core-game';
 import Leader from '@civ-clone/core-civilization/Leader';
 import MilitaryUnhappinessTolerance from '@civ-clone/base-leader-personality/Rules/Player/MilitaryUnhappinessTolerance';
 import OverseasReach from '@civ-clone/base-leader-personality/Rules/Player/OverseasReach';
+import AdvanceGrade from '@civ-clone/base-leader-personality/Rules/Player/AdvanceGrade';
+import { Navigation } from '@civ-clone/base-science-advance-navigation/Navigation';
+import { Pottery } from '@civ-clone/base-science-advance-pottery/Pottery';
+import { Seafaring } from '@civ-clone/base-science-advance-seafaring/Seafaring';
+import { MapMaking } from '@civ-clone/base-science-advance-mapmaking/MapMaking';
+import { Alphabet } from '@civ-clone/base-science-advance-alphabet/Alphabet';
+import Advance from '@civ-clone/core-science/Advance';
+import OverseasRoom from '@civ-clone/base-leader-personality/Rules/Player/OverseasRoom';
 import OverseasSettlers from '@civ-clone/base-leader-personality/Rules/Player/OverseasSettlers';
 import Player from '@civ-clone/core-player/Player';
 import PollutionConcern from '@civ-clone/base-leader-personality/Rules/Player/PollutionConcern';
@@ -149,6 +158,7 @@ describe('personality', (): void => {
         sum(rules, MilitaryUnhappinessTolerance, player),
         product(rules, Expansion, player),
         sum(rules, OverseasSettlers, player),
+        sum(rules, OverseasRoom, player),
         product(rules, AttackConfidence, player, genghis),
         product(rules, ArmySize, player, null),
         product(rules, ArmySize, player, hammurabi),
@@ -208,6 +218,47 @@ describe('personality', (): void => {
       expect(readings(game.rules, player)).eql(
         readings(game.rules, sittingBull)
       );
+    });
+
+    it('sends founders overseas with room left at home only for a place of its own on seafaring', (): void => {
+      // Genghis Khan expands, so it follows Development until it's set apart.
+      const player = playerFor(Leaders.GenghisKhan),
+        personality = game.extension(personalities).forPlayer(player),
+        room = (): number => sum(game.rules, OverseasRoom, player);
+
+      personality.setPlace(DevelopmentScale, 1);
+      expect(room()).equal(0);
+
+      personality.setPlace(SeafaringScale, 0.4);
+      expect(room()).closeTo(40, 1e-9);
+
+      personality.setPlace(SeafaringScale, -1);
+      expect(room()).equal(0);
+    });
+
+    it('researches what ships need first only for a place of its own on seafaring', (): void => {
+      class Bronze extends Advance {}
+
+      const player = playerFor(Leaders.GenghisKhan),
+        personality = game.extension(personalities).forPlayer(player),
+        grades = (): number[][] =>
+          [Alphabet, MapMaking, Pottery, Seafaring, Navigation, Bronze].map(
+            (AdvanceType) =>
+              game.rules.process(AdvanceGrade, player, AdvanceType)
+          );
+
+      // No grade at all, so its choice is as random as anyone's.
+      personality.setPlace(DevelopmentScale, 1);
+      expect(grades()).eql([[], [], [], [], [], []]);
+
+      personality.setPlace(SeafaringScale, 0.5);
+      expect(grades()).eql([[2], [2], [2], [2], [2], []]);
+
+      personality.setPlace(SeafaringScale, 0);
+      expect(grades()).eql([[], [], [], [], [], []]);
+
+      personality.setPlace(SeafaringScale, -1);
+      expect(grades()).eql([[], [], [], [], [], []]);
     });
 
     it('weighs improvements and Settlers by the building scale, and units by the army one', (): void => {
