@@ -32,6 +32,7 @@ import MarchCaution from '@civ-clone/base-leader-personality/Rules/Player/MarchC
 import MilitaryUnhappinessTolerance from '@civ-clone/base-leader-personality/Rules/Player/MilitaryUnhappinessTolerance';
 import NonCombatant from '@civ-clone/base-unit-trait-non-combatant/NonCombatant';
 import OverseasReach from '@civ-clone/base-leader-personality/Rules/Player/OverseasReach';
+import OverseasRoom from '@civ-clone/base-leader-personality/Rules/Player/OverseasRoom';
 import OverseasSettlers from '@civ-clone/base-leader-personality/Rules/Player/OverseasSettlers';
 import Player from '@civ-clone/core-player/Player';
 import PollutionConcern from '@civ-clone/base-leader-personality/Rules/Player/PollutionConcern';
@@ -225,6 +226,19 @@ export const getRules = (
       id('overseas-settlers'),
       new Effect((player: Player): number =>
         between(seafaring(player), 0, 0, 0.5)
+      )
+    ),
+    // One given a place of its own on Seafaring sends them while there's still room at home, as home seldom fills up in a
+    //  whole game (civ-clone/web-renderer#2361). The original leaders wait, as before.
+    new OverseasRoom(
+      id('overseas-room'),
+      new Effect((player: Player): number =>
+        between(
+          ownPlace(player, SeafaringScale, personalityRegistry) ?? 0,
+          0,
+          0,
+          100
+        )
       )
     ),
     // And once home is full, a leader who stays ashore settles overseas from only a quarter of its cities

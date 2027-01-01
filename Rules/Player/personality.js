@@ -19,6 +19,7 @@ const MarchCaution_1 = require("@civ-clone/base-leader-personality/Rules/Player/
 const MilitaryUnhappinessTolerance_1 = require("@civ-clone/base-leader-personality/Rules/Player/MilitaryUnhappinessTolerance");
 const NonCombatant_1 = require("@civ-clone/base-unit-trait-non-combatant/NonCombatant");
 const OverseasReach_1 = require("@civ-clone/base-leader-personality/Rules/Player/OverseasReach");
+const OverseasRoom_1 = require("@civ-clone/base-leader-personality/Rules/Player/OverseasRoom");
 const OverseasSettlers_1 = require("@civ-clone/base-leader-personality/Rules/Player/OverseasSettlers");
 const PollutionConcern_1 = require("@civ-clone/base-leader-personality/Rules/Player/PollutionConcern");
 const SeaAmbition_1 = require("@civ-clone/base-leader-personality/Rules/Player/SeaAmbition");
@@ -126,6 +127,12 @@ const getRules = (ruleRegistry, traitRegistry = TraitRegistry_1.instance, person
         new Expansion_1.default(id('expansion/expand'), new Effect_1.default((player) => (0, byPlace_1.default)(settling(player), 1 / 3, 1, 5 / 3))),
         new Expansion_1.default(id('expansion/civilize'), new Effect_1.default((player) => 6 / (6 - civilize(player)))),
         new OverseasSettlers_1.default(id('overseas-settlers'), new Effect_1.default((player) => (0, byPlace_1.default)(seafaring(player), 0, 0, 0.5))),
+        // One given a place of its own on Seafaring sends them while there's still room at home, as home seldom fills up in a
+        //  whole game (civ-clone/web-renderer#2361). The original leaders wait, as before.
+        new OverseasRoom_1.default(id('overseas-room'), new Effect_1.default((player) => {
+            var _a;
+            return (0, byPlace_1.default)((_a = (0, playerPlace_1.ownPlace)(player, Scales_1.SeafaringScale, personalityRegistry)) !== null && _a !== void 0 ? _a : 0, 0, 0, 100);
+        })),
         // And once home is full, a leader who stays ashore settles overseas from only a quarter of its cities
         //  (civ-clone/web-renderer#2361); everyone else's go from them all.
         new OverseasReach_1.default(id('overseas-reach'), new Effect_1.default((player) => (0, byPlace_1.default)(seafaring(player), 0.25, 1, 1))),
