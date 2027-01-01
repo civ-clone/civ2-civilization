@@ -259,7 +259,9 @@ export const getRules = (
       )
     ),
     // It also researches what ships need before anything else, mostly: how sure it is goes by its place. Left to chance,
-    //  one could still have no ships by turn 200. Nobody else's choice has a grade, so theirs stays as random as before.
+    //  one could still have no ships by turn 200. When the draw for it fails (about 3 times in 10 at 0.2, 1 in 16 at 1),
+    //  the first advance on offer is taken, as no other has a grade. Nobody else's choice has any, so theirs stays as
+    //  random as before.
     new AdvanceGrade(
       id('seafaring-advances'),
       new Criterion(

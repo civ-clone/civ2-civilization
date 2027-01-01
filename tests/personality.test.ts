@@ -20,6 +20,9 @@ import Leader from '@civ-clone/core-civilization/Leader';
 import MilitaryUnhappinessTolerance from '@civ-clone/base-leader-personality/Rules/Player/MilitaryUnhappinessTolerance';
 import OverseasReach from '@civ-clone/base-leader-personality/Rules/Player/OverseasReach';
 import AdvanceGrade from '@civ-clone/base-leader-personality/Rules/Player/AdvanceGrade';
+import { Navigation } from '@civ-clone/base-science-advance-navigation/Navigation';
+import { Pottery } from '@civ-clone/base-science-advance-pottery/Pottery';
+import { Seafaring } from '@civ-clone/base-science-advance-seafaring/Seafaring';
 import { MapMaking } from '@civ-clone/base-science-advance-mapmaking/MapMaking';
 import { Alphabet } from '@civ-clone/base-science-advance-alphabet/Alphabet';
 import Advance from '@civ-clone/core-science/Advance';
@@ -239,19 +242,23 @@ describe('personality', (): void => {
       const player = playerFor(Leaders.GenghisKhan),
         personality = game.extension(personalities).forPlayer(player),
         grades = (): number[][] =>
-          [Alphabet, MapMaking, Bronze].map((AdvanceType) =>
-            game.rules.process(AdvanceGrade, player, AdvanceType)
+          [Alphabet, MapMaking, Pottery, Seafaring, Navigation, Bronze].map(
+            (AdvanceType) =>
+              game.rules.process(AdvanceGrade, player, AdvanceType)
           );
 
       // No grade at all, so its choice is as random as anyone's.
       personality.setPlace(DevelopmentScale, 1);
-      expect(grades()).eql([[], [], []]);
+      expect(grades()).eql([[], [], [], [], [], []]);
 
       personality.setPlace(SeafaringScale, 0.5);
-      expect(grades()).eql([[2], [2], []]);
+      expect(grades()).eql([[2], [2], [2], [2], [2], []]);
+
+      personality.setPlace(SeafaringScale, 0);
+      expect(grades()).eql([[], [], [], [], [], []]);
 
       personality.setPlace(SeafaringScale, -1);
-      expect(grades()).eql([[], [], []]);
+      expect(grades()).eql([[], [], [], [], [], []]);
     });
 
     it('weighs improvements and Settlers by the building scale, and units by the army one', (): void => {
